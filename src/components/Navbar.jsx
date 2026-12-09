@@ -15,13 +15,14 @@ import { serviceCatalog } from "../data/services";
 import "./Navbar.css";
 import ResponsiveImage from "./ResponsiveImage";
 import { serviceRecaps } from "../data/serviceRecaps";
+import { ACCOUNTS_ENABLED } from "../config/features";
 
 const ITEMS = [
-  { name: "Home", id: "home" },
-  { name: "Services", id: "service-page" },
-  { name: "Free Apps", id: "apps", route: "/apps" },
-  { name: "About Us", id: "about" },
-  { name: "Contact", id: "contact" },
+  { name: "Home", id: "home", icon: "home" },
+  { name: "Services", id: "service-page", icon: "services" },
+  { name: "Free Apps", id: "apps", route: "/apps", icon: "grid" },
+  { name: "About Us", id: "about", icon: "about" },
+  { name: "Contact", id: "contact", icon: "contact" },
 ];
 const CONTACT_TARGETS = {
   "software-development-web-solutions": "sx-enquiry",
@@ -49,6 +50,12 @@ function NavIcon({ name }) {
   const paths = {
     back: <path d="m14 5-7 7 7 7" />,
     home: <><path d="m3 10 9-7 9 7v11H3Z" /><path d="M9 21v-8h6v8" /></>,
+    services: (
+      <>
+        <rect x="3" y="7" width="18" height="14" rx="2" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v3h4v-3" />
+      </>
+    ),
     about: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7h.01" /></>,
     contact: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 6 9 7 9-7" /></>,
     sun: (
@@ -165,6 +172,7 @@ export default function Navbar({ theme, onToggleTheme }) {
   }, []);
 
   const loadSession = useCallback(async () => {
+    if (!ACCOUNTS_ENABLED) return;
     const request = ++sessionRequest.current;
     try {
       const result = await getCurrentUser();
@@ -176,6 +184,7 @@ export default function Navbar({ theme, onToggleTheme }) {
   }, []);
 
   useEffect(() => {
+    if (!ACCOUNTS_ENABLED) return undefined;
     loadSession();
     window.addEventListener("nuranova-auth-changed", loadSession);
     return () => {
@@ -661,7 +670,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                 <NavIcon name={theme === "dark" ? "moon" : "sun"} />
               </span>
             </button>
-            {user && (
+            {ACCOUNTS_ENABLED && user && (
               <button
                 ref={accountTrigger}
                 type="button"
@@ -695,13 +704,13 @@ export default function Navbar({ theme, onToggleTheme }) {
             aria-current={active === item.id ? "location" : undefined}
             onClick={(event) => go(event, hrefFor(item))}
           >
-            <NavIcon name={{ home: "home", "service-page": "grid", apps: "grid", about: "about", contact: "contact" }[item.id]} />
+            <NavIcon name={item.icon} />
             <span>{item.id === "about" ? "About" : item.id === "apps" ? "Apps" : item.name}</span>
           </a>
         ))}
       </nav>
 
-      {user && accountOpen && (
+      {ACCOUNTS_ENABLED && user && accountOpen && (
         <div
           ref={accountPopup}
           className="navbar-account-menu"

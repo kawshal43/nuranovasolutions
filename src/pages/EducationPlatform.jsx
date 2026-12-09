@@ -2,6 +2,7 @@ import { startTransition, useDeferredValue, useEffect, useRef, useState } from "
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ProtectedVideoPlayer from "../components/ProtectedVideoPlayer";
 import YouTubeCustomPlayer from "../components/YouTubeCustomPlayer";
+import { ACCOUNTS_ENABLED } from "../config/features";
 import {
   changeProfilePassword,
   createAdminCourse,
@@ -512,7 +513,7 @@ export default function EducationPlatform({ service }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [user, setUser] = useState(null);
-  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(!ACCOUNTS_ENABLED);
   const [courses, setCourses] = useState([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [courseListError, setCourseListError] = useState(false);
@@ -588,6 +589,7 @@ export default function EducationPlatform({ service }) {
   const selectedAdminLesson = adminLessons.find((lesson) => lesson.id === selectedAdminLessonId) ?? null;
 
   useEffect(() => {
+    if (!ACCOUNTS_ENABLED) return undefined;
     let isMounted = true;
 
     async function loadSession() {
@@ -652,7 +654,7 @@ export default function EducationPlatform({ service }) {
   }, [profileAvatarFile]);
 
   useEffect(() => {
-    if (!user) {
+    if (!ACCOUNTS_ENABLED || !user) {
       setShowProfilePanel(false);
       return;
     }
@@ -906,6 +908,10 @@ export default function EducationPlatform({ service }) {
   }
 
   function openAuth(nextMode = "login") {
+    if (!ACCOUNTS_ENABLED) {
+      setFeedback({ tone: "info", text: "Sign-in is temporarily unavailable." });
+      return;
+    }
     setAuthMode(nextMode);
     setShowPassword(false);
     setAuthError("");
@@ -962,6 +968,7 @@ export default function EducationPlatform({ service }) {
   }
 
   function openProfilePanel(tab = "information") {
+    if (!ACCOUNTS_ENABLED) return;
     const normalizedTab = normalizeProfileTab(tab);
     setProfileTab(normalizedTab);
     setShowProfilePanel(true);
@@ -1397,7 +1404,7 @@ export default function EducationPlatform({ service }) {
           </div>
         </section>
 
-        {showProfilePanel && user ? (
+        {ACCOUNTS_ENABLED && showProfilePanel && user ? (
           <div className="education-modal-backdrop" onClick={closeProfilePanel} role="presentation">
             <div
               aria-label="Profile settings"
@@ -1973,21 +1980,27 @@ export default function EducationPlatform({ service }) {
                       <button className="education-primary-button" onClick={scrollToCourses} type="button">
                         Continue Learning
                       </button>
-                      <button className="education-secondary-button" onClick={() => openProfilePanel("information")} type="button">
-                        Update Profile
-                      </button>
+                      {ACCOUNTS_ENABLED && (
+                        <button className="education-secondary-button" onClick={() => openProfilePanel("information")} type="button">
+                          Update Profile
+                        </button>
+                      )}
                     </>
                   ) : (
                     <>
                       <button className="education-primary-button" onClick={scrollToCourses} type="button">
                         Explore Courses <span aria-hidden="true">→</span>
                       </button>
-                      <button className="education-secondary-button" onClick={() => openAuth("login")} type="button">
-                        Login
-                      </button>
-                      <button className="education-pill-button" onClick={() => openAuth("register")} type="button">
-                        Register
-                      </button>
+                      {ACCOUNTS_ENABLED && (
+                        <>
+                          <button className="education-secondary-button" onClick={() => openAuth("login")} type="button">
+                            Login
+                          </button>
+                          <button className="education-pill-button" onClick={() => openAuth("register")} type="button">
+                            Register
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
                   {user && <button className="education-pill-button" onClick={scrollToCourses} type="button">
@@ -2100,15 +2113,17 @@ export default function EducationPlatform({ service }) {
                             <div className="education-thumb-lock" aria-hidden="true" />
                             <h3>{activeLesson?.title ?? "Protected lesson playback"}</h3>
                             <p>
-                              {!user
-                                ? "Login to watch this lesson and unlock your course dashboard."
-                                : activeLesson?.accessible
-                                  ? "The admin still needs to connect a playable video source for this lesson."
-                                  : activeLesson?.accessLevel === "CUSTOM"
-                                    ? "This lesson needs a custom grant from the admin panel before it can be played."
-                                    : "This lesson is premium-only. Upgrade the account role to unlock it."}
+                              {!ACCOUNTS_ENABLED
+                                ? "Lesson access is temporarily unavailable."
+                                : !user
+                                  ? "Login to watch this lesson and unlock your course dashboard."
+                                  : activeLesson?.accessible
+                                    ? "The admin still needs to connect a playable video source for this lesson."
+                                    : activeLesson?.accessLevel === "CUSTOM"
+                                      ? "This lesson needs a custom grant from the admin panel before it can be played."
+                                      : "This lesson is premium-only. Upgrade the account role to unlock it."}
                             </p>
-                            {!user ? (
+                            {ACCOUNTS_ENABLED && !user ? (
                               <button className="education-primary-button" onClick={() => openAuth("login")} type="button">
                                 Login to Watch
                               </button>
@@ -2131,7 +2146,7 @@ export default function EducationPlatform({ service }) {
 
                         <button
                           className="education-primary-button"
-                          disabled={!activeLesson?.accessible || activeLesson?.completed || markingLessonId === activeLesson?.id}
+                          disabled={!ACCOUNTS_ENABLED || !activeLesson?.accessible || activeLesson?.completed || markingLessonId === activeLesson?.id}
                           onClick={handleMarkDone}
                           type="button"
                         >
@@ -2229,7 +2244,7 @@ export default function EducationPlatform({ service }) {
         )}
       </div>
 
-      {showAuthDialog ? (
+      {ACCOUNTS_ENABLED && showAuthDialog ? (
         <AuthDialog
           authMode={authMode}
           errorMessage={authError}

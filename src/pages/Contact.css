@@ -397,8 +397,29 @@
 
 .c-two {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+}
+
+.c-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.c-field > span {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.c-form input,
+.c-form textarea,
+.c-comment-input,
+.c-reply-input {
+    font-family: inherit;
 }
 
 .c-form input,
@@ -1803,4 +1824,158 @@
     .c-reply-btn {
         width: 100%;
     }
+}
+
+/* A compact heading, readable contact rows, and one clear form on phones. */
+@media (max-width: 1023px) {
+    #root .contact-page .c-container {
+        width: calc(100% - 32px);
+        max-width: 720px;
+        padding: 0;
+    }
+
+    #root .contact-page .c-hero { padding: 36px 0 24px; }
+    #root .contact-page .c-hero-grid {
+        grid-template-columns: minmax(0, 1fr) clamp(96px, 28vw, 144px);
+        gap: 12px 16px;
+        align-items: center;
+    }
+    #root .contact-page .c-hero-left { display: contents; }
+    #root .contact-page .c-title {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 0;
+        font-size: clamp(30px, 8.5vw, 42px);
+        line-height: 1.1;
+        white-space: normal;
+    }
+    #root .contact-page .c-hero-right {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        justify-content: center;
+    }
+    #root .contact-page .c-hero-illu { width: 100%; transform: none; }
+    #root .contact-page .c-subtitle {
+        display: block;
+        grid-column: 1 / -1;
+        min-height: 0;
+        max-width: none;
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.65;
+    }
+    #root .contact-page .c-btn {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        height: 48px;
+        margin-top: 4px;
+        border-radius: 14px;
+        font-size: 16px;
+    }
+
+    #root .contact-page .c-main { padding: 8px 0 32px; }
+    #root .contact-page .c-wrap,
+    #root .contact-page .c-comments-shell {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    #root .contact-page :is(.c-wrap, .c-comments-shell)::before,
+    #root .contact-page :is(.c-wrap, .c-comments-shell)::after { display: none; }
+    #root .contact-page .c-head { padding: 0 0 20px; text-align: left; }
+    #root .contact-page :is(.c-head-title, .c-comments-title) { font-size: 28px; line-height: 1.2; }
+    #root .contact-page .c-head-sub { margin-top: 8px; font-size: 15px; }
+    #root .contact-page .c-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    #root .contact-page .c-main .c-card {
+        min-width: 0;
+        padding: 20px 16px;
+        border-radius: 20px;
+    }
+    #root .contact-page .c-card-title { margin: 0 0 18px; font-size: 18px; line-height: 1.4; }
+
+    #root .contact-page .c-info { gap: 10px; margin-bottom: 16px; }
+    #root .contact-page .c-info-row {
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 4px 12px;
+        align-items: start;
+        padding: 12px;
+        border-radius: 14px;
+    }
+    #root .contact-page .c-info-row .c-ico { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+    #root .contact-page .c-info-label { grid-column: 2; font-size: 12px; line-height: 1.4; }
+    #root .contact-page .c-info-value {
+        grid-column: 2;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        color: var(--text-secondary);
+    }
+    #root .contact-page .c-social { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    #root .contact-page .c-social-pill {
+        min-width: 0;
+        min-height: 64px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 4px;
+        border-radius: 14px;
+        font-size: 12px;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+    #root .contact-page .c-form { gap: 16px; }
+    #root .contact-page .c-field > span { font-size: 14px; }
+    #root .contact-page .c-form input,
+    #root .contact-page .c-form textarea {
+        min-width: 0;
+        min-height: 48px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        font-size: 16px;
+    }
+    #root .contact-page .c-form textarea { min-height: 144px; }
+    #root .contact-page .c-send { height: 50px; margin-top: 0; border-radius: 14px; }
+    #root .contact-page .c-note { margin: 0; line-height: 1.5; text-align: left; }
+
+    #root .contact-page .c-comments { padding: 0 0 24px; }
+    #root .contact-page .c-comments-head { margin-bottom: 20px; padding: 0; text-align: left; }
+    #root .contact-page .c-comments-head::after { display: none; }
+    #root .contact-page .c-comments-sub { margin-top: 8px; font-size: 15px; }
+    #root .contact-page .c-comments-panel { padding: 16px; border-radius: 20px; }
+    #root .contact-page .c-comments-list { max-height: none; padding: 0; overflow: visible; }
+    #root .contact-page .c-comments-list:empty { display: none; }
+    #root .contact-page .c-comment-compose {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    #root .contact-page .c-comment-compose::before,
+    #root .contact-page .c-comment-compose::after,
+    #root .contact-page .c-comment-compose-avatar,
+    #root .contact-page .c-reply-compose-avatar { display: none; }
+    #root .contact-page :is(.c-comment-input-wrap, .c-reply-input-wrap) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    #root .contact-page :is(.c-comment-input, .c-reply-input) { min-width: 0; border-radius: 12px; }
+    #root .contact-page :is(.c-comment-btn, .c-reply-btn) { width: 100%; min-width: 0; min-height: 48px; border-radius: 12px; }
+    #root .contact-page .c-comment-helper { margin-top: 12px; color: var(--text-muted); line-height: 1.5; }
+    #root .contact-page .c-comment-card { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 16px; }
+    #root .contact-page .c-comment-avatar { width: 36px; height: 36px; }
+    #root .contact-page .c-comment-footer { flex-wrap: wrap; gap: 8px; }
+    #root .contact-page :is(.c-comment-text, .c-reply-text) { overflow-wrap: anywhere; }
+    #root .contact-page .c-reply-compose { grid-template-columns: minmax(0, 1fr); margin-top: 12px; padding: 12px; }
+    #root .contact-page .c-reply-list { padding-left: 12px; }
+    #root .contact-page .c-reply-card { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
+    #root .contact-page .c-reply-avatar { width: 32px; height: 32px; }
+}
+
+@media (max-width: 640px) {
+    #root .contact-page .c-two { grid-template-columns: minmax(0, 1fr); }
 }
