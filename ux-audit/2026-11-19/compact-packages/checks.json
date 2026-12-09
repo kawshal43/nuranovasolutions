@@ -1,0 +1,149 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "theme": "light",
+      "category": "business",
+      "collapsedHeight": 367,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 320,
+      "theme": "light",
+      "category": "hospitality",
+      "collapsedHeight": 367,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "category": "business",
+      "collapsedHeight": 367,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "category": "hospitality",
+      "collapsedHeight": 367,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "category": "business",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "category": "hospitality",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "category": "business",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "category": "hospitality",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 768,
+      "theme": "light",
+      "category": "business",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 768,
+      "theme": "light",
+      "category": "hospitality",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 768,
+      "theme": "dark",
+      "category": "business",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 768,
+      "theme": "dark",
+      "category": "hospitality",
+      "collapsedHeight": 397,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "category": "business",
+      "collapsedHeight": 210,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "category": "hospitality",
+      "collapsedHeight": 210,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "category": "business",
+      "collapsedHeight": 210,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "category": "hospitality",
+      "collapsedHeight": 210,
+      "keyboard": true,
+      "singleExpansion": true,
+      "noOverflow": true
+    }
+  ],
+  "errors": []
+}

@@ -20,6 +20,7 @@ function formatTime(seconds) {
 export default function ProtectedVideoPlayer({ src, title, watermark }) {
   const wrapperRef = useRef(null);
   const videoRef = useRef(null);
+  const [prevSrc, setPrevSrc] = useState(src);
   const [isReady, setIsReady] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -29,17 +30,20 @@ export default function ProtectedVideoPlayer({ src, title, watermark }) {
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return undefined;
-    }
-
+  if (prevSrc !== src) {
+    setPrevSrc(src);
     setIsReady(false);
     setIsLoading(true);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+  }
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) {
+      return undefined;
+    }
 
     function handleLoadedMetadata() {
       setDuration(video.duration || 0);

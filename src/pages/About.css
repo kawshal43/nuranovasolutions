@@ -1,7 +1,7 @@
 .about-page {
   position: relative;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   color: var(--text-primary);
   background: transparent;
   font-family: "Roboto", Arial, sans-serif;
@@ -15,7 +15,7 @@
   gap: 48px;
   min-height: 68vh;
   padding: 82px 8% 58px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .about-blur-bg {
@@ -111,11 +111,22 @@
   position: relative;
   isolation: isolate;
   padding: 82px max(6%, 24px) 120px;
-  border-block: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  border-block: 0;
+  background: transparent;
+}
+
+.why-us::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background:
     linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 3%, transparent) 1px, transparent 1px);
   background-size: 54px 54px;
+  mask-image: linear-gradient(to bottom, transparent, #000 150px, #000 calc(100% - 150px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 150px, #000 calc(100% - 150px), transparent);
+  pointer-events: none;
+  content: "";
 }
 
 .why-us-orbit {
@@ -192,7 +203,7 @@
   margin: 40px auto 64px;
 }
 
-.why-us-capabilities span {
+.why-us-capabilities > span {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -209,7 +220,7 @@
   transform: translateY(14px);
 }
 
-.about-page.is-visible .why-us-capabilities span {
+.about-page.is-visible .why-us-capabilities > span {
   animation: why-rise 0.6s calc(0.08s * var(--chip-index)) ease forwards;
 }
 
@@ -380,9 +391,8 @@
 [data-theme="light"] .why-us {
   border-block: 0;
   background:
-    radial-gradient(circle at 14% 20%, rgba(37, 99, 235, 0.075), transparent 30%),
-    radial-gradient(circle at 86% 80%, rgba(124, 58, 237, 0.05), transparent 30%),
-    linear-gradient(180deg, transparent 0, rgba(247, 249, 255, 0.78) 100px, #f7f9ff 210px, #f8faff 86%, rgba(247, 249, 255, 0.28));
+    radial-gradient(ellipse 80% 40% at 14% 35%, rgba(37, 99, 235, 0.075), transparent 70%),
+    radial-gradient(ellipse 80% 40% at 86% 65%, rgba(124, 58, 237, 0.05), transparent 70%);
   background-size: auto;
 }
 
@@ -401,15 +411,7 @@
 }
 
 [data-theme="light"] .why-us::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: -1;
-  height: 100px;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.5), transparent);
-  pointer-events: none;
-  content: "";
+  content: none;
 }
 
 [data-theme="light"] .why-us-orbit {
@@ -442,7 +444,7 @@
   color: #475569;
 }
 
-[data-theme="light"] .why-us-capabilities span {
+[data-theme="light"] .why-us-capabilities > span {
   border-color: #dbe4f3;
   color: #14213d;
   background: rgba(255, 255, 255, 0.92);
@@ -718,7 +720,7 @@
 }
 
 [data-theme="light"] .project-start {
-  background: linear-gradient(180deg, rgba(248, 250, 255, 0.22), rgba(242, 246, 255, 0.82), rgba(255, 255, 255, 0.35));
+  background: transparent;
 }
 
 [data-theme="light"] .project-browser {
@@ -1567,7 +1569,7 @@
   .why-us-heading h2 { font-size: clamp(36px, 12vw, 50px); }
   .why-us-heading > p { font-size: 15px; }
   .why-us-capabilities { gap: 8px; margin-top: 30px; }
-  .why-us-capabilities span { min-height: 38px; padding-inline: 13px; font-size: 12px; }
+  .why-us-capabilities > span { min-height: 38px; padding-inline: 13px; font-size: 12px; }
   .why-card-toggle { min-height: 82px; gap: 12px; padding: 17px 18px; }
   .why-card-number { font-size: 11px; }
   .why-card-toggle h3 { font-size: clamp(19px, 6vw, 23px); }
@@ -1629,8 +1631,8 @@
 
   .web-package-content { animation: none; }
 
-  .why-us-capabilities span,
-  .about-page.is-visible .why-us-capabilities span,
+  .why-us-capabilities > span,
+  .about-page.is-visible .why-us-capabilities > span,
   .why-card,
   .about-page.is-visible .why-card {
     opacity: 1;

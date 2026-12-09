@@ -1,0 +1,242 @@
+.app-visual {
+  --app-visual-accent: #2563eb;
+  --app-visual-rgb: 37, 99, 235;
+  --app-visual-ink: #152745;
+  --app-visual-muted: #52647b;
+  --app-visual-surface: #f7faff;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid rgba(var(--app-visual-rgb), 0.18);
+  border-radius: 28px;
+  color: var(--app-visual-ink);
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(var(--app-visual-rgb), 0.13), transparent 65%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 255, 0.85));
+  box-shadow: 0 20px 60px -32px rgba(var(--app-visual-rgb), 0.32), inset 0 1px 0 #fff;
+  font-family: inherit;
+}
+.app-visual--nova-cap {
+  --app-visual-accent: #7c3aed;
+  --app-visual-rgb: 124, 58, 237;
+}
+.app-visual--vps-manager {
+  --app-visual-accent: #0f766e;
+  --app-visual-rgb: 15, 118, 110;
+}
+.app-visual-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.app-visual-product,
+.app-visual-detail-label {
+  display: block;
+  color: var(--app-visual-accent);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.app-visual .app-visual-heading {
+  margin: 7px 0 0;
+  color: var(--app-visual-ink);
+  font-size: clamp(21px, 2.3vw, 28px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.app-visual-count {
+  flex: 0 0 auto;
+  color: var(--app-visual-accent);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.app-visual-count > span {
+  color: var(--app-visual-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.app-visual-stages {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin: 34px 0 26px;
+}
+.app-visual-stages::before {
+  position: absolute;
+  top: 27px;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(var(--app-visual-rgb), 0.16), rgba(var(--app-visual-rgb), 0.42), rgba(var(--app-visual-rgb), 0.16));
+  content: "";
+  pointer-events: none;
+}
+.app-visual button.app-visual-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 3px 6px;
+  border: 0;
+  border-radius: 15px;
+  color: var(--app-visual-muted);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-visual-step-icon {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 55px;
+  margin-bottom: 11px;
+  border: 1px solid rgba(var(--app-visual-rgb), 0.19);
+  border-radius: 17px;
+  color: var(--app-visual-accent);
+  background: var(--app-visual-surface);
+  box-shadow: 0 5px 15px -8px rgba(var(--app-visual-rgb), 0.25);
+  transition: background-color 180ms, color 180ms, box-shadow 180ms;
+}
+.app-visual-step-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.app-visual-step-number {
+  margin-bottom: 5px;
+  color: var(--app-visual-accent);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+}
+.app-visual-step-title {
+  max-width: 150px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.app-visual-step[aria-pressed="true"] .app-visual-step-icon {
+  color: #fff;
+  background: var(--app-visual-accent);
+  border-color: var(--app-visual-accent);
+  box-shadow: 0 8px 22px -9px rgba(var(--app-visual-rgb), 0.7);
+}
+.app-visual-step[aria-pressed="true"] .app-visual-step-title {
+  color: var(--app-visual-ink);
+  font-weight: 800;
+}
+.app-visual-step:hover .app-visual-step-icon {
+  box-shadow: 0 0 0 4px rgba(var(--app-visual-rgb), 0.09);
+}
+.app-visual-step:focus-visible {
+  outline: 3px solid var(--app-visual-accent);
+  outline-offset: 5px;
+}
+.app-visual-detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 175px;
+  padding: 22px;
+  border: 1px solid rgba(var(--app-visual-rgb), 0.13);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.app-visual-detail-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: var(--app-visual-accent);
+  background: rgba(var(--app-visual-rgb), 0.08);
+}
+.app-visual-detail-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.app-visual .app-visual-detail-title {
+  margin: 6px 0 9px;
+  color: var(--app-visual-ink);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.app-visual .app-visual-description {
+  margin: 0;
+  color: var(--app-visual-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.app-visual .app-visual-hint {
+  margin: 16px 0 0;
+  color: var(--app-visual-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+[data-theme="dark"] .app-visual {
+  --app-visual-accent: #8ab8ff;
+  --app-visual-rgb: 96, 165, 250;
+  --app-visual-ink: #eef5ff;
+  --app-visual-muted: #b4c3d9;
+  --app-visual-surface: #14243d;
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(var(--app-visual-rgb), 0.15), transparent 65%),
+    linear-gradient(150deg, rgba(16, 30, 51, 0.95), rgba(11, 22, 39, 0.92));
+  box-shadow: 0 24px 55px -32px #0009, inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+[data-theme="dark"] .app-visual--nova-cap {
+  --app-visual-accent: #c4a5ff;
+  --app-visual-rgb: 167, 139, 250;
+}
+[data-theme="dark"] .app-visual--vps-manager {
+  --app-visual-accent: #5eead4;
+  --app-visual-rgb: 45, 212, 191;
+}
+[data-theme="dark"] .app-visual-step[aria-pressed="true"] .app-visual-step-icon {
+  color: #0b172a;
+}
+[data-theme="dark"] .app-visual-detail {
+  background: rgba(10, 22, 40, 0.66);
+}
+@media (max-width: 520px) {
+  .app-visual {
+    padding: 22px 17px;
+    border-radius: 23px;
+  }
+  .app-visual-caption { gap: 10px; }
+  .app-visual .app-visual-heading { font-size: 21px; }
+  .app-visual-count { font-size: 18px; }
+  .app-visual-stages { gap: 6px; margin-top: 28px; }
+  .app-visual-step-title { font-size: 11px; }
+  .app-visual-detail { min-height: 205px; gap: 12px; padding: 19px 16px; }
+  .app-visual-detail-icon { width: 30px; height: 30px; border-radius: 9px; }
+  .app-visual-detail-icon svg { width: 19px; height: 19px; }
+  .app-visual .app-visual-detail-title { font-size: 16px; }
+  .app-visual .app-visual-description { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-visual-step-icon { transition: none; }
+}

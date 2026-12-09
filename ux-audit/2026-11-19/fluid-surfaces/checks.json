@@ -1,0 +1,181 @@
+{
+  "checks": [
+    {
+      "name": "/ decorates every button without duplicate effects",
+      "passed": true
+    },
+    {
+      "name": "Original reason cards and service cards all enhanced",
+      "passed": true
+    },
+    {
+      "name": "Existing website package selector still works",
+      "passed": true
+    },
+    {
+      "name": "All three newly rendered website package cards become fluid",
+      "passed": true
+    },
+    {
+      "name": "Effects survive client-side route changes",
+      "passed": true
+    },
+    {
+      "name": "software decorates every button without duplicate effects",
+      "passed": true
+    },
+    {
+      "name": "Moving software service cards still select the correct enquiry",
+      "passed": true
+    },
+    {
+      "name": "Fluid buttons retain enquiry submission behaviour",
+      "passed": true
+    },
+    {
+      "name": "Dynamically inserted controls receive the effect",
+      "passed": true
+    },
+    {
+      "name": "Changing a button label keeps one decorative layer",
+      "passed": true
+    },
+    {
+      "name": "design decorates every button without duplicate effects",
+      "passed": true
+    },
+    {
+      "name": "Design service selection remains functional",
+      "passed": true
+    },
+    {
+      "name": "photography decorates every button without duplicate effects",
+      "passed": true
+    },
+    {
+      "name": "Photo packages and enquiry panel are fluid surfaces",
+      "passed": true
+    },
+    {
+      "name": "Photography package totals remain correct",
+      "passed": true
+    },
+    {
+      "name": "Form boxes keep their entered value",
+      "passed": true
+    },
+    {
+      "name": "New gallery viewer controls are automatically enhanced",
+      "passed": true
+    },
+    {
+      "name": "Gallery keyboard navigation remains functional",
+      "passed": true
+    },
+    {
+      "name": "AI creations decorates every button without duplicate effects",
+      "passed": true
+    },
+    {
+      "name": "Original AI character activation remains functional",
+      "passed": true
+    },
+    {
+      "name": "AI capability controls remain functional",
+      "passed": true
+    },
+    {
+      "name": "education decorates every button without duplicate effects",
+      "passed": true
+    },
+    {
+      "name": "New account dialogs receive a light panel effect",
+      "passed": true
+    },
+    {
+      "name": "Typing and changing control labels remains intact",
+      "passed": true
+    },
+    {
+      "name": "Updated account controls do not duplicate decorative layers",
+      "passed": true
+    },
+    {
+      "name": "Escape still closes account dialogs",
+      "passed": true
+    },
+    {
+      "name": "Mobile navigation buttons retain their normal actions",
+      "passed": true
+    },
+    {
+      "name": "Reduced motion removes global animation layers",
+      "passed": true
+    },
+    {
+      "name": "Motion can be enabled again without reloading",
+      "passed": true
+    },
+    {
+      "name": "No browser runtime errors across all pages and interactions",
+      "passed": true
+    }
+  ],
+  "coverage": [
+    {
+      "route": "/",
+      "allButtons": 28,
+      "fluidButtons": 28,
+      "cards": 19,
+      "panels": 5,
+      "fields": 5,
+      "duplicateLayers": 0
+    },
+    {
+      "route": "software",
+      "allButtons": 9,
+      "fluidButtons": 9,
+      "cards": 4,
+      "panels": 6,
+      "fields": 4,
+      "duplicateLayers": 0
+    },
+    {
+      "route": "design",
+      "allButtons": 9,
+      "fluidButtons": 9,
+      "cards": 4,
+      "panels": 6,
+      "fields": 4,
+      "duplicateLayers": 0
+    },
+    {
+      "route": "photography",
+      "allButtons": 32,
+      "fluidButtons": 32,
+      "cards": 9,
+      "panels": 10,
+      "fields": 5,
+      "duplicateLayers": 0
+    },
+    {
+      "route": "AI creations",
+      "allButtons": 17,
+      "fluidButtons": 17,
+      "cards": 3,
+      "panels": 4,
+      "fields": 0,
+      "duplicateLayers": 0
+    },
+    {
+      "route": "education",
+      "allButtons": 7,
+      "fluidButtons": 7,
+      "cards": 3,
+      "panels": 1,
+      "fields": 1,
+      "duplicateLayers": 0
+    }
+  ],
+  "errors": []
+}

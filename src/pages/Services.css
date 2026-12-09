@@ -1,7 +1,7 @@
 .services-page {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: visible;
   padding: var(--services-page-padding);
   color: var(--services-heading-color);
   scroll-margin-top: var(--services-page-scroll-margin-top);

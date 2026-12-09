@@ -1,0 +1,161 @@
+{
+  "checks": [
+    {
+      "name": "No boot overlay or comment demo",
+      "passed": true
+    },
+    {
+      "name": "Mobile navigation is absent while closed",
+      "passed": true
+    },
+    {
+      "name": "First keyboard stop is skip link",
+      "passed": true
+    },
+    {
+      "name": "Menu receives focus",
+      "passed": true
+    },
+    {
+      "name": "Menu keeps keyboard focus inside",
+      "passed": true
+    },
+    {
+      "name": "Menu closes with Escape",
+      "passed": true
+    },
+    {
+      "name": "Menu restores trigger focus",
+      "passed": true
+    },
+    {
+      "name": "Package selector exposes state",
+      "passed": true
+    },
+    {
+      "name": "Selected package retained in enquiry",
+      "passed": true
+    },
+    {
+      "name": "Failed enquiry retains message",
+      "passed": true
+    },
+    {
+      "name": "Failed enquiry offers direct alternatives",
+      "passed": true
+    },
+    {
+      "name": "HTML fallback cannot produce fake success",
+      "passed": true
+    },
+    {
+      "name": "Confirmed success clears message",
+      "passed": true
+    },
+    {
+      "name": "Form issued a real HTTP request",
+      "passed": true
+    },
+    {
+      "name": "Confirmed phone used in contact and footer",
+      "passed": true
+    },
+    {
+      "name": "Service footer navigates to home About section",
+      "passed": true
+    },
+    {
+      "name": "Photo viewer receives focus",
+      "passed": true
+    },
+    {
+      "name": "Photo viewer keeps focus inside",
+      "passed": true
+    },
+    {
+      "name": "Photo viewer can advance",
+      "passed": true
+    },
+    {
+      "name": "Photo viewer returns focus to original frame",
+      "passed": true
+    },
+    {
+      "name": "Photo filter exposes state",
+      "passed": true
+    },
+    {
+      "name": "Course network failure is separate from empty state",
+      "passed": true
+    },
+    {
+      "name": "Course retry recovers to truthful empty state",
+      "passed": true
+    },
+    {
+      "name": "Auth dialog receives focus",
+      "passed": true
+    },
+    {
+      "name": "Auth dialog contains keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "Auth dialog closes with Escape",
+      "passed": true
+    },
+    {
+      "name": "Registration explains password rules",
+      "passed": true
+    },
+    {
+      "name": "Registration supports password managers",
+      "passed": true
+    },
+    {
+      "name": "Contact heading immediately readable under reduced motion",
+      "passed": true
+    },
+    {
+      "name": "No ongoing decorative animations",
+      "passed": true
+    },
+    {
+      "name": "Home does not highlight Services",
+      "passed": true
+    },
+    {
+      "name": "Scroll spy highlights visible Services section",
+      "passed": true
+    },
+    {
+      "name": "Film examples have direct playback controls",
+      "passed": true
+    },
+    {
+      "name": "YouTube does not load before user activation",
+      "passed": true
+    },
+    {
+      "name": "Film loads after user activation",
+      "passed": true
+    },
+    {
+      "name": "Profile dialog receives focus",
+      "passed": true
+    },
+    {
+      "name": "Nested confirmation dialog opens",
+      "passed": true
+    },
+    {
+      "name": "Escape closes only nested confirmation",
+      "passed": true
+    },
+    {
+      "name": "Profile closes with Escape",
+      "passed": true
+    }
+  ],
+  "note": "API response paths and profile state are mocked for frontend verification; no real mail sent or account deleted."
+}

@@ -33,6 +33,8 @@ import {
   uploadProfileAvatar,
 } from "../lib/educationApi";
 import "./EducationPlatform.css";
+import "./ServiceExperience.css";
+import "./EducationAppearance.css";
 
 const EMPTY_LOGIN_FORM = {
   usernameOrEmail: "",
@@ -169,10 +171,6 @@ function isAdminUser(user) {
   return user?.role === "ADMIN";
 }
 
-function isPremiumUser(user) {
-  return user?.role === "PREMIUM" || user?.role === "ADMIN";
-}
-
 function CourseIcon({ course, large = false }) {
   const iconClassName = `education-course-mark ${large ? "education-course-mark-large" : ""}`;
 
@@ -232,12 +230,32 @@ function AuthDialog({
   errorMessage,
   showPassword,
 }) {
+  const modalRef = useRef(null);
+  const closeHandler = useRef(onClose);
+  useEffect(() => { closeHandler.current = onClose; }, [onClose]);
+  useEffect(() => {
+    const trigger = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    modalRef.current.querySelector("input")?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeHandler.current();
+      if (event.key !== "Tab") return;
+      const controls = [...modalRef.current.querySelectorAll("button:not(:disabled), input:not(:disabled), a[href]")];
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", onKeyDown); if (trigger?.isConnected) trigger.focus(); };
+  }, []);
   return (
     <div className="education-modal-backdrop" onClick={onClose} role="presentation">
       <div
         aria-label={authMode === "login" ? "Login to education platform" : "Create education platform account"}
         aria-modal="true"
         className="education-auth-modal"
+        ref={modalRef}
         onClick={(event) => event.stopPropagation()}
         role="dialog"
       >
@@ -248,7 +266,7 @@ function AuthDialog({
             <p>
               {authMode === "login"
                 ? "Use your account to continue courses, track progress, and unlock protected lessons."
-                : "Register to access free lessons now and let the admin grant premium or custom access later."}
+                : "Create an account to follow available lessons and keep track of your learning."}
             </p>
           </div>
 
@@ -497,6 +515,8 @@ export default function EducationPlatform({ service }) {
   const [sessionReady, setSessionReady] = useState(false);
   const [courses, setCourses] = useState([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
+  const [courseListError, setCourseListError] = useState(false);
+  const [courseListRetry, setCourseListRetry] = useState(0);
   const [courseDetail, setCourseDetail] = useState(null);
   const [courseLoading, setCourseLoading] = useState(false);
   const [selectedLessonId, setSelectedLessonId] = useState(null);
@@ -662,6 +682,7 @@ export default function EducationPlatform({ service }) {
 
     async function loadCourses() {
       setCoursesLoading(true);
+      setCourseListError(false);
 
       try {
         const nextCourses = user ? await getCourses() : await getPublicCourses();
@@ -675,9 +696,9 @@ export default function EducationPlatform({ service }) {
             ? "All"
             : currentCategory
         );
-      } catch (error) {
+      } catch {
         if (isMounted) {
-          setFeedback({ tone: "error", text: error.message });
+          setCourseListError(true);
         }
       } finally {
         if (isMounted) {
@@ -691,7 +712,7 @@ export default function EducationPlatform({ service }) {
     return () => {
       isMounted = false;
     };
-  }, [sessionReady, user]);
+  }, [sessionReady, user, courseListRetry]);
 
   useEffect(() => {
     if (!activeCourseSlug) {
@@ -1358,7 +1379,7 @@ export default function EducationPlatform({ service }) {
   };
 
   return (
-    <main className="education-page" style={shellStyle}>
+    <main className="education-page service-experience" style={shellStyle}>
       <div className="education-page-blobs" aria-hidden="true">
         <span className="education-blob education-blob-a" />
         <span className="education-blob education-blob-b" />
@@ -1371,7 +1392,7 @@ export default function EducationPlatform({ service }) {
 
         <section className="education-shell-bar">
           <div>
-            <span className="education-overline">NuraNova learning ecosystem</span>
+            <a className="education-back-link" href="/#service-page">NuraNova / Our services ↗</a>
             <h1>Education & Tutorials</h1>
           </div>
         </section>
@@ -1935,16 +1956,15 @@ export default function EducationPlatform({ service }) {
           <section className="education-list-view">
             <section className="education-landing-hero">
               <div className="education-landing-copy">
-                <span className="education-overline">Modern guided learning</span>
+                <span className="education-overline">A little learning. A new possibility.</span>
                 <h2>
-                  Unlock Your Potential.
+                  Make room for
                   <br />
-                  Learn, Grow, Achieve.
+                  <span>your next skill.</span>
                 </h2>
 
                 <p>
-                  Discover structured courses, secure lesson access, personalized progress tracking, and a clean
-                  education experience built directly into the NuraNova website.
+                  Explore practical tutorials, follow lessons step by step, and keep building on what you learn. Your next chapter starts with a little curiosity.
                 </p>
 
                 <div className="education-landing-actions">
@@ -1959,21 +1979,33 @@ export default function EducationPlatform({ service }) {
                     </>
                   ) : (
                     <>
-                      <button className="education-primary-button" onClick={() => openAuth("login")} type="button">
+                      <button className="education-primary-button" onClick={scrollToCourses} type="button">
+                        Explore Courses <span aria-hidden="true">→</span>
+                      </button>
+                      <button className="education-secondary-button" onClick={() => openAuth("login")} type="button">
                         Login
                       </button>
-                      <button className="education-secondary-button" onClick={() => openAuth("register")} type="button">
+                      <button className="education-pill-button" onClick={() => openAuth("register")} type="button">
                         Register
                       </button>
                     </>
                   )}
-                  <button className="education-pill-button" onClick={scrollToCourses} type="button">
+                  {user && <button className="education-pill-button" onClick={scrollToCourses} type="button">
                     Explore Courses
-                  </button>
+                  </button>}
                 </div>
+                <div className="education-learning-tags"><span>Guided lessons</span><span>Course collections</span><span>Your progress</span></div>
               </div>
 
               <HeroIllustration />
+            </section>
+
+            <section className="education-feature-grid" aria-label="How learning works">
+              {[
+                ["01", "Find your starting point", "Browse the available courses, search a topic, or choose a category."],
+                ["02", "Take it step by step", "Follow the lessons available to your account, one topic at a time."],
+                ["03", "Keep your place", "Sign in to track completed lessons and return to your learning."],
+              ].map(([number, title, text]) => <article key={number}><span>{number}</span><h3>{title}</h3><p>{text}</p></article>)}
             </section>
 
             {user ? (
@@ -2165,9 +2197,11 @@ export default function EducationPlatform({ service }) {
 
                 {coursesLoading ? (
                   <EmptyState
-                    description="Course data is being loaded from the backend."
+                    description="Getting the latest courses ready for you."
                     title="Loading courses"
                   />
+                ) : courseListError ? (
+                  <div className="education-course-retry" role="status"><EmptyState title="We couldn’t load the courses" description="Please try again in a moment." /><button className="education-primary-button" type="button" onClick={() => setCourseListRetry((value) => value + 1)}>Try again</button></div>
                 ) : filteredCourses.length ? (
                   <div className="education-course-list">
                     {filteredCourses.map((course) => (
@@ -2184,7 +2218,7 @@ export default function EducationPlatform({ service }) {
                     description={
                       courses.length
                         ? "Try a different search term or category filter."
-                        : "No courses have been added in the database yet. Login as the nuranova admin account to create them."
+                        : "New learning material will appear here when it’s published. Check back soon."
                     }
                     title={courses.length ? "No courses matched" : "No courses published yet"}
                   />

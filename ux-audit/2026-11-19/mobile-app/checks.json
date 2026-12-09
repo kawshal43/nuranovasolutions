@@ -1,0 +1,193 @@
+{
+  "checks": [
+    {
+      "route": "/",
+      "viewport": {
+        "width": 320,
+        "height": 694
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "viewport": {
+        "width": 320,
+        "height": 694
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "viewport": {
+        "width": 320,
+        "height": 694
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "viewport": {
+        "width": 320,
+        "height": 694
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/photography-services",
+      "viewport": {
+        "width": 320,
+        "height": 694
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "viewport": {
+        "width": 320,
+        "height": 694
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/",
+      "viewport": {
+        "width": 900,
+        "height": 390
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "viewport": {
+        "width": 900,
+        "height": 390
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "viewport": {
+        "width": 900,
+        "height": 390
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "viewport": {
+        "width": 900,
+        "height": 390
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/photography-services",
+      "viewport": {
+        "width": 900,
+        "height": 390
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "viewport": {
+        "width": 900,
+        "height": 390
+      },
+      "noOverflow": true,
+      "touchTargets": true,
+      "persistentNavigation": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "sharpHover": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "sharpHover": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "sharpHover": true
+    }
+  ],
+  "serviceRecaps": true,
+  "serviceLinks": true,
+  "backNavigation": true,
+  "enquirySelection": true,
+  "delayedDeepLink": true,
+  "aiTabs": true,
+  "authAndProfile": true,
+  "apiMocked": true,
+  "errors": []
+}

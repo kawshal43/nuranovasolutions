@@ -8,12 +8,11 @@ const icons = [
     '/services/video.png',
     '/services/photography.png',
     '/services/education.png',
-    '/services/marketing.png',
 ];
 
 export default function ServicesCurve() {
     // We want to loop the animation continuously.
-    // 36 seconds total duration means 6 icons are perfectly spaced by 6 seconds each.
+    // The service icons are spaced evenly along the motion path.
     const animationDuration = 36;
 
     return (

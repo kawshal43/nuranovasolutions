@@ -1,0 +1,487 @@
+{
+  "checks": [
+    {
+      "name": "Exact Bloom Capture slogan is the page heading",
+      "passed": true
+    },
+    {
+      "name": "All six services are categorised",
+      "passed": true
+    },
+    {
+      "name": "Three graduation packages",
+      "passed": true
+    },
+    {
+      "name": "Group package price and allowance",
+      "passed": true
+    },
+    {
+      "name": "Individual package price and allowance",
+      "passed": true
+    },
+    {
+      "name": "Couple package price and allowance",
+      "passed": true
+    },
+    {
+      "name": "Separate graduation video add-on includes shooting, editing and one minute",
+      "passed": true
+    },
+    {
+      "name": "Preshoots opens matching category and enquiry selection",
+      "passed": true
+    },
+    {
+      "name": "Weddings opens matching category and enquiry selection",
+      "passed": true
+    },
+    {
+      "name": "Events opens matching category and enquiry selection",
+      "passed": true
+    },
+    {
+      "name": "Birthdays opens matching category and enquiry selection",
+      "passed": true
+    },
+    {
+      "name": "Videography opens matching category and enquiry selection",
+      "passed": true
+    },
+    {
+      "name": "Graduation opens matching category and enquiry selection",
+      "passed": true
+    },
+    {
+      "name": "Package enquiry carries couple selection",
+      "passed": true
+    },
+    {
+      "name": "Couple plus video total is Rs. 29,750",
+      "passed": true
+    },
+    {
+      "name": "Four group members plus video total is Rs. 30,000",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp uses confirmed number and exact chosen details",
+      "passed": true
+    },
+    {
+      "name": "Custom services use guide budget without graduation video or fake total",
+      "passed": true
+    },
+    {
+      "name": "Photo, video, finishing and camera requests combined in one enquiry",
+      "passed": true
+    },
+    {
+      "name": "Switching package clears previous service requests",
+      "passed": true
+    },
+    {
+      "name": "Four custom photography package budgets",
+      "passed": true
+    },
+    {
+      "name": "Standalone video is Rs. 20,000 with shooting, editing and colour",
+      "passed": true
+    },
+    {
+      "name": "First gallery page shows nine original shoots",
+      "passed": true
+    },
+    {
+      "name": "Gallery loads additional photos",
+      "passed": true
+    },
+    {
+      "name": "Portrait session two contains eight photos",
+      "passed": true
+    },
+    {
+      "name": "Full-resolution viewer opens and receives focus",
+      "passed": true
+    },
+    {
+      "name": "Right arrow advances photo",
+      "passed": true
+    },
+    {
+      "name": "Left arrow returns photo",
+      "passed": true
+    },
+    {
+      "name": "Native dialog traps keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "Escape closes, restores focus and scroll",
+      "passed": true
+    },
+    {
+      "name": "Graduation session starts with nine photos",
+      "passed": true
+    },
+    {
+      "name": "All thirteen graduation session photos reachable",
+      "passed": true
+    },
+    {
+      "name": "Frequently asked questions expand",
+      "passed": true
+    },
+    {
+      "name": "All seventy source photos retained",
+      "passed": true
+    },
+    {
+      "name": "All 140 optimised gallery assets exist",
+      "passed": true
+    },
+    {
+      "name": "48 viewport, theme, and package combinations fit without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "No browser runtime errors",
+      "passed": true
+    },
+    {
+      "name": "No automated WCAG A/AA violations in the photography page",
+      "passed": true
+    },
+    {
+      "name": "Reduced-motion preference disables decorative animation",
+      "passed": true
+    },
+    {
+      "name": "Every displayed gallery photograph decodes successfully",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "theme": "light",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "theme": "light",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "theme": "dark",
+      "state": "Graduation",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "theme": "dark",
+      "state": "Videography",
+      "passed": true
+    }
+  ],
+  "accessibility": [
+    {
+      "theme": "light",
+      "state": "Graduation",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "state": "Weddings & celebrations",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "state": "Videography",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "state": "Graduation",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "state": "Weddings & celebrations",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "state": "Videography",
+      "violations": []
+    }
+  ],
+  "errors": []
+}

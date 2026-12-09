@@ -1,7 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap");
 
 .service-card {
   --card-shadow-lift: 1;
+  --service-card-tint: 54, 89, 255;
+  --service-card-glow: 57, 39, 210;
+  min-width: 0;
   width: 100%;
   max-width: var(--services-card-max-width);
   min-height: var(--services-card-min-height);
@@ -15,16 +17,48 @@
   gap: var(--services-card-gap);
   padding: var(--services-card-padding);
   border-radius: var(--services-card-radius);
-  opacity: 0;
-  transform: translate3d(0, 26px, 0) scale(0.96);
+  opacity: 1;
   font-family: var(--services-card-font-family);
-  background: var(--services-card-background);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(var(--service-card-tint), 0.12), transparent 70%),
+    radial-gradient(ellipse at 100% 100%, rgba(var(--service-card-glow), 0.08), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(239, 245, 255, 0.72));
   backdrop-filter: var(--services-card-backdrop-filter);
   -webkit-backdrop-filter: var(--services-card-backdrop-filter);
   border: 1px solid var(--services-card-border);
   box-shadow: var(--services-card-shadow);
   transition: box-shadow 0.24s ease, border-color 0.24s ease;
-  will-change: transform, opacity;
+}
+
+.service-card[data-service="design-creative-media"] {
+  --service-card-tint: 104, 69, 230;
+  --service-card-glow: 72, 42, 165;
+}
+
+.service-card[data-service="video-production-editing"] {
+  --service-card-tint: 35, 124, 180;
+  --service-card-glow: 65, 40, 125;
+}
+
+.service-card[data-service="photography-services"] {
+  --service-card-tint: 73, 75, 230;
+  --service-card-glow: 15, 79, 136;
+}
+
+.service-card[data-service="education-tutorials"] {
+  --service-card-tint: 70, 72, 181;
+  --service-card-glow: 73, 46, 134;
+}
+
+[data-theme="dark"] .service-card {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(var(--service-card-tint), 0.32), transparent 72%),
+    radial-gradient(ellipse at 100% 100%, rgba(var(--service-card-glow), 0.24), transparent 72%),
+    linear-gradient(160deg, rgba(12, 24, 50, 0.82), rgba(5, 18, 39, 0.86));
+  border-color: rgba(var(--service-card-tint), 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px rgba(2, 8, 23, 0.12);
 }
 
 .service-card::before {
@@ -103,6 +137,20 @@
   text-wrap: balance;
 }
 
+.service-title a {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.service-title a:hover {
+  color: inherit;
+}
+
+.service-card a:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
+}
+
 .service-desc {
   margin: 0;
   max-width: var(--services-card-description-max-width);
@@ -140,6 +188,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
+  text-decoration: none;
   backdrop-filter: var(--services-card-button-backdrop-filter);
   -webkit-backdrop-filter: var(--services-card-button-backdrop-filter);
   transition:
@@ -391,6 +440,12 @@
 
   .service-desc {
     max-width: var(--services-card-description-max-width-tablet);
+  }
+}
+
+@media (max-width: 1023px) {
+  .services-page .service-btn {
+    min-height: 44px;
   }
 }
 

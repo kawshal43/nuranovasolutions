@@ -1,0 +1,34 @@
+.app-emblem > .app-emblem-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+.product-card .app-emblem.app-emblem--nova-cap {
+  width: 117px;
+  height: 66px;
+  border-radius: 12px;
+  background: #06050d;
+}
+
+.app-intro-page .app-emblem--nova-cap.app-emblem--sm {
+  width: 85px;
+  min-width: 85px;
+  height: 48px;
+  border-radius: 10px;
+}
+
+.app-head-row .app-emblem--nova-cap {
+  width: 114px;
+  height: 64px;
+  border-radius: 12px;
+}
+
+@media (max-width: 560px) {
+  .app-head-row .app-emblem.app-emblem--nova-cap {
+    width: 85px;
+    height: 48px;
+  }
+}

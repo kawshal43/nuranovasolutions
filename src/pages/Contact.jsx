@@ -264,9 +264,10 @@ export default function Contact() {
     };
 
     useEffect(() => {
+        const activeTimers = likeTimersRef.current;
         return () => {
-            likeTimersRef.current.forEach((timer) => clearTimeout(timer));
-            likeTimersRef.current.clear();
+            activeTimers.forEach((timer) => clearTimeout(timer));
+            activeTimers.clear();
         };
     }, []);
 
@@ -307,11 +308,16 @@ export default function Contact() {
         let cancelled = false;
         const timers = [];
 
-        setTypedHeroTitle("");
-        setTypedHeroLineOne("");
-        setTypedHeroLineTwo("");
-        setTypedHeroButton("");
-        setIsHeroButtonVisible(false);
+        timers.push(
+            window.setTimeout(() => {
+                if (cancelled) return;
+                setTypedHeroTitle("");
+                setTypedHeroLineOne("");
+                setTypedHeroLineTwo("");
+                setTypedHeroButton("");
+                setIsHeroButtonVisible(false);
+            }, 0)
+        );
 
         const queueTyping = (text, setter, startAt, speed) => {
             for (let i = 1; i <= text.length; i += 1) {
@@ -404,7 +410,7 @@ export default function Contact() {
                                 <div className="c-info-row">
                                     <span className="c-ico">{icons.phone}</span>
                                     <span className="c-info-label">Phone</span>
-                                    <span className="c-info-value">+94 78 294 0117</span>
+                                    <span className="c-info-value">+94 76 330 7535</span>
                                 </div>
 
                                 <div className="c-info-row">

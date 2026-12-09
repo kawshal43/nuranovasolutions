@@ -1,0 +1,101 @@
+{
+  "checks": [
+    {
+      "name": "Original hero and Explore More restored",
+      "passed": true
+    },
+    {
+      "name": "Rejected portfolio layout absent",
+      "passed": true
+    },
+    {
+      "name": "Bloom Capture hero branding visible",
+      "passed": true
+    },
+    {
+      "name": "Two supplied photography categories",
+      "passed": true
+    },
+    {
+      "name": "All seventy photos connected",
+      "passed": true
+    },
+    {
+      "name": "Original logo preserved: logo-dark.png",
+      "passed": true
+    },
+    {
+      "name": "Original logo preserved: logo-light.png",
+      "passed": true
+    },
+    {
+      "name": "Original logo preserved: logo-with-slogan.png",
+      "passed": true
+    },
+    {
+      "name": "First page shows twelve shoot photos",
+      "passed": true
+    },
+    {
+      "name": "More photos load",
+      "passed": true
+    },
+    {
+      "name": "Shoot session filtering works",
+      "passed": true
+    },
+    {
+      "name": "Large photo opens",
+      "passed": true
+    },
+    {
+      "name": "Viewer receives keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "Keyboard advances photograph",
+      "passed": true
+    },
+    {
+      "name": "Escape returns to photo trigger",
+      "passed": true
+    },
+    {
+      "name": "Graduation contains 34 photos",
+      "passed": true
+    },
+    {
+      "name": "Two graduation sessions available",
+      "passed": true
+    },
+    {
+      "name": "Graduation session filtering works",
+      "passed": true
+    },
+    {
+      "name": "All thirteen session photos reachable",
+      "passed": true
+    },
+    {
+      "name": "Slogan logo connected",
+      "passed": true
+    },
+    {
+      "name": "Mobile page has no horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "White logo used for dark gallery",
+      "passed": true
+    },
+    {
+      "name": "Every gallery preview and large view exists",
+      "passed": true
+    },
+    {
+      "name": "No browser runtime errors",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

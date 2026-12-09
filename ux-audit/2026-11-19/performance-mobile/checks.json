@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "route": "/",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 320,
+      "route": "/services/software-development-web-solutions",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 320,
+      "route": "/services/design-creative-media",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 320,
+      "route": "/services/photography-services",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 320,
+      "route": "/services/video-production-editing",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 320,
+      "route": "/services/education-tutorials",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 390,
+      "route": "/",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 390,
+      "route": "/services/software-development-web-solutions",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 390,
+      "route": "/services/design-creative-media",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 390,
+      "route": "/services/photography-services",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 390,
+      "route": "/services/video-production-editing",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 390,
+      "route": "/services/education-tutorials",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 768,
+      "route": "/",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 768,
+      "route": "/services/software-development-web-solutions",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 768,
+      "route": "/services/design-creative-media",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 768,
+      "route": "/services/photography-services",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 768,
+      "route": "/services/video-production-editing",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 768,
+      "route": "/services/education-tutorials",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 1440,
+      "route": "/",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 1440,
+      "route": "/services/software-development-web-solutions",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 1440,
+      "route": "/services/design-creative-media",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 1440,
+      "route": "/services/photography-services",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 1440,
+      "route": "/services/video-production-editing",
+      "noOverflow": true,
+      "navigation": true
+    },
+    {
+      "width": 1440,
+      "route": "/services/education-tutorials",
+      "noOverflow": true,
+      "navigation": true
+    }
+  ],
+  "mobileLinks": true,
+  "crossPageLinks": true,
+  "galleryOnDemand": true,
+  "galleryKeyboard": true,
+  "themes": true,
+  "reducedMotion": true,
+  "flatCapabilities": true,
+  "errors": [],
+  "failedAssets": []
+}

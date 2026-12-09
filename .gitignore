@@ -10,7 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+public/media/
+public/favicon.png
+src/data/imageManifest.json
 *.local
+*.pid
+*.err
+
+# Older local project copy
+/nuranovasolutions-main/
 
 # Editor directories and files
 .vscode/*

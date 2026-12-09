@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./CreativeServiceDetail.css";
+import ResponsiveImage from "../components/ResponsiveImage";
 
 const WHATSAPP_LINK =
   "https://wa.me/94763307535?text=Hi%20NuraNova%2C%20I%27d%20like%20to%20discuss%20a%20new%20project.";
@@ -28,161 +29,6 @@ const PAGE_CONTENT = {
     closing: "Have a film, campaign, or visual idea in mind? Tell us the outcome you want—we will shape the creative route.",
   },
 };
-
-const PHOTO_ROOT = "/services/photograogy";
-
-const PHOTO_CATEGORIES = [
-  {
-    id: "baby",
-    label: "Baby Shoot",
-    kicker: "Little stories, honestly held",
-    description: "Soft, joyful portraits that preserve every tiny expression and natural moment.",
-    images: [
-      { src: `${PHOTO_ROOT}/1%20(3).jpg`, alt: "Baby portrait in a soft pink studio setting", shape: "portrait" },
-      { src: `${PHOTO_ROOT}/1%20(2).jpg`, alt: "Four-photo baby portrait story in a pink dress", shape: "wide" },
-      { src: `${PHOTO_ROOT}/1%20(4).jpg`, alt: "Baby smiling during a pink themed portrait session", shape: "portrait" },
-    ],
-  },
-  {
-    id: "model",
-    label: "Model Shoot",
-    kicker: "Portraits with mood and movement",
-    description: "Creative outdoor portraits shaped with natural light, thoughtful direction, and a distinct visual mood.",
-    images: [
-      { src: `${PHOTO_ROOT}/1%20(1).jpg`, alt: "Creative model story in a green field", shape: "portrait" },
-      { src: `${PHOTO_ROOT}/1%20(3).jpg`, alt: "Creative portrait session", shape: "portrait" },
-      { src: `${PHOTO_ROOT}/1%20(5).jpg`, alt: "Outdoor model portrait in a white dress beneath a dramatic sky", shape: "wide" },
-    ],
-  },
-  {
-    id: "birthday",
-    label: "Birthday Shoot",
-    kicker: "Colourful moments, beautifully remembered",
-    description: "Joyful birthday portraits and celebration stories filled with personality, colour, and natural expression.",
-    images: [
-      { src: `${PHOTO_ROOT}/1%20(2).jpg`, alt: "Colourful birthday portrait story", shape: "wide" },
-      { src: `${PHOTO_ROOT}/1%20(4).jpg`, alt: "Birthday portrait in a soft pink setting", shape: "portrait" },
-      { src: `${PHOTO_ROOT}/1%20(6).jpg`, alt: "Natural-light birthday portrait", shape: "wide" },
-      { src: `${PHOTO_ROOT}/1%20(7).jpg`, alt: "Creative birthday portrait story", shape: "portrait" },
-      { src: `${PHOTO_ROOT}/1%20(8).jpg`, alt: "Cinematic birthday portrait", shape: "portrait" },
-    ],
-  },
-  { id: "wedding", label: "Wedding Shoot", kicker: "Wedding stories coming soon", description: "A timeless new collection is being prepared.", images: [] },
-];
-
-const PHOTO_HERO_REEL = [
-  { src: `${PHOTO_ROOT}/1%20(1).jpg`, alt: "Model shoot frame one" },
-  { src: `${PHOTO_ROOT}/1%20(2).jpg`, alt: "Birthday shoot frame two" },
-  { src: `${PHOTO_ROOT}/1%20(3).jpg`, alt: "Model shoot frame three" },
-  { src: `${PHOTO_ROOT}/1%20(4).jpg`, alt: "Birthday shoot frame four" },
-  { src: `${PHOTO_ROOT}/1%20(5).jpg`, alt: "Model shoot frame five" },
-  { src: `${PHOTO_ROOT}/1%20(6).jpg`, alt: "Birthday shoot frame six" },
-  { src: `${PHOTO_ROOT}/1%20(7).jpg`, alt: "Birthday shoot frame seven" },
-  { src: `${PHOTO_ROOT}/1%20(8).jpg`, alt: "Birthday shoot frame eight" },
-];
-
-function PhotographyPortfolio() {
-  const [activeCategory, setActiveCategory] = useState(PHOTO_CATEGORIES[0]);
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
-
-  useEffect(() => {
-    if (!selectedPhoto) return undefined;
-    const closeOnEscape = (event) => event.key === "Escape" && setSelectedPhoto(null);
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [selectedPhoto]);
-
-  return (
-    <main className="photo-portfolio">
-      <section className="photo-hero" aria-labelledby="photo-page-title">
-        <div className="photo-hero-reel" aria-label="Selected NuraNova photography">
-          <div className="photo-hero-track">
-            {[...PHOTO_HERO_REEL, ...PHOTO_HERO_REEL].map((photo, index) => (
-              <figure aria-hidden={index >= PHOTO_HERO_REEL.length} key={`${photo.src}-${index}`}>
-                <img className="photo-reel-backdrop" src={photo.src} alt="" aria-hidden="true" decoding="async" />
-                <img className="photo-reel-image" src={photo.src} alt={index < PHOTO_HERO_REEL.length ? photo.alt : ""} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" />
-              </figure>
-            ))}
-          </div>
-        </div>
-        <div className="photo-hero-shade" aria-hidden="true" />
-        <div className="photo-hero-copy">
-          <span className="photo-hero-index">Photography / Sri Lanka</span>
-          <h1 id="photo-page-title">Stories,<br /><em>beautifully</em> seen.</h1>
-          <p>Creative portraits and honest moments, photographed with feeling.</p>
-          <a href="#photo-work">Explore our work <span aria-hidden="true">↓</span></a>
-        </div>
-        <span className="photo-hero-note">NuraNova Visual Stories · 2026</span>
-      </section>
-
-      <section className="photo-work" id="photo-work" aria-labelledby="photo-work-title">
-        <header className="photo-work-heading">
-          <div><span>Selected stories</span><h2 id="photo-work-title">Every frame<br />holds a feeling.</h2></div>
-          <p>Choose a collection and step inside the story.</p>
-        </header>
-
-        <div className="photo-category-tabs" role="tablist" aria-label="Photography categories">
-          {PHOTO_CATEGORIES.map((category, index) => (
-            <button key={category.id} type="button" role="tab" aria-selected={activeCategory.id === category.id} aria-controls="photo-category-panel" className={activeCategory.id === category.id ? "is-active" : ""} onClick={() => setActiveCategory(category)}>
-              <span>{String(index + 1).padStart(2, "0")}</span>{category.label}<i aria-hidden="true">{category.images.length || "—"}</i>
-            </button>
-          ))}
-        </div>
-
-        <div className="photo-category-intro" aria-live="polite">
-          <span>{activeCategory.label}</span>
-          <div><h3>{activeCategory.kicker}</h3><p>{activeCategory.description}</p></div>
-        </div>
-
-        <div id="photo-category-panel" role="tabpanel" className="photo-category-panel">
-          {activeCategory.images.length > 0 ? (
-            <div className={`photo-story-grid photo-story-${activeCategory.id}`}>
-              {activeCategory.images.map((photo, index) => (
-                <button type="button" className={`photo-story-frame photo-story-frame-${photo.shape}`} key={photo.src} onClick={() => setSelectedPhoto(photo)} aria-label={`Open photo ${index + 1} from ${activeCategory.label}`}>
-                  <img src={photo.src} alt={photo.alt} loading={index === 0 ? "eager" : "lazy"} decoding="async" />
-                  <span><b>{String(index + 1).padStart(2, "0")}</b> View frame <i aria-hidden="true">↗</i></span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="photo-empty-state">
-              <span aria-hidden="true">{activeCategory.id === "wedding" ? "∞" : "✦"}</span>
-              <p>New work is on the way.</p>
-              <h3>Be the story<br />we capture next.</h3>
-              <a href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Contact Us on WhatsApp ↗</a>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="photo-approach" aria-labelledby="photo-approach-title">
-        <div><span>Our approach</span><h2 id="photo-approach-title">Natural moments.<br /><em>Intentional</em> frames.</h2></div>
-        <ol>
-          <li><span>01</span><div><h3>Listen</h3><p>We understand your story, mood, and the moments that matter.</p></div></li>
-          <li><span>02</span><div><h3>Direct gently</h3><p>Simple guidance keeps every pose comfortable and every expression natural.</p></div></li>
-          <li><span>03</span><div><h3>Refine carefully</h3><p>Thoughtful colour and detail work gives the final collection one beautiful rhythm.</p></div></li>
-        </ol>
-      </section>
-
-      <section className="photo-contact" aria-labelledby="photo-contact-title">
-        <span>Have a story in mind?</span>
-        <h2 id="photo-contact-title">Let’s make it<br /><em>unforgettable.</em></h2>
-        <a href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Contact Us on WhatsApp <span aria-hidden="true">↗</span></a>
-      </section>
-
-      {selectedPhoto && (
-        <div className="photo-lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={() => setSelectedPhoto(null)}>
-          <button type="button" onClick={() => setSelectedPhoto(null)} aria-label="Close photo viewer">Close ×</button>
-          <img src={selectedPhoto.src} alt={selectedPhoto.alt} onClick={(event) => event.stopPropagation()} />
-        </div>
-      )}
-    </main>
-  );
-}
 
 const AI_CAPABILITIES = [
   { id: "films", label: "AI Films", code: "01", title: "Cinematic AI films", text: "Brand stories and campaign films shaped with human direction, cinematic pacing, and premium AI production." },
@@ -308,7 +154,6 @@ function AiCreationPage() {
 }
 
 export default function CreativeServiceDetail({ service }) {
-  if (service.slug === "photography-services") return <PhotographyPortfolio />;
   if (service.slug === "video-production-editing") return <AiCreationPage />;
   const content = PAGE_CONTENT[service.slug];
 
@@ -323,7 +168,7 @@ export default function CreativeServiceDetail({ service }) {
           <div className="creative-detail-actions"><a href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Contact Us on WhatsApp ↗</a></div>
         </div>
         <div className="creative-detail-visual" aria-label={`${content.title} visual`}>
-          <span>AI</span><img src={service.image} alt="" aria-hidden="true" /><strong>{content.statement}</strong><i aria-hidden="true" />
+          <span>AI</span><ResponsiveImage src={service.image} alt="" aria-hidden="true" sizes="400px" /><strong>{content.statement}</strong><i aria-hidden="true" />
         </div>
       </section>
 

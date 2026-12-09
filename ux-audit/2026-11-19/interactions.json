@@ -1,0 +1,331 @@
+{
+  "initialNav": [
+    "Services"
+  ],
+  "navScroll": [
+    {
+      "selector": "#home",
+      "active": [
+        "Services"
+      ],
+      "positions": [
+        {
+          "id": "home",
+          "offsetTop": 0,
+          "absoluteTop": 65
+        },
+        {
+          "id": "service-page",
+          "offsetTop": 0,
+          "absoluteTop": 965
+        },
+        {
+          "id": "about",
+          "offsetTop": 1193,
+          "absoluteTop": 2158
+        },
+        {
+          "id": "contact",
+          "offsetTop": 4608,
+          "absoluteTop": 5573
+        }
+      ]
+    },
+    {
+      "selector": "#service-page",
+      "active": [
+        "Services"
+      ],
+      "positions": [
+        {
+          "id": "home",
+          "offsetTop": 0,
+          "absoluteTop": 65
+        },
+        {
+          "id": "service-page",
+          "offsetTop": 0,
+          "absoluteTop": 965
+        },
+        {
+          "id": "about",
+          "offsetTop": 1193,
+          "absoluteTop": 2158
+        },
+        {
+          "id": "contact",
+          "offsetTop": 4608,
+          "absoluteTop": 5573
+        }
+      ]
+    },
+    {
+      "selector": "#about",
+      "active": [
+        "About Us"
+      ],
+      "positions": [
+        {
+          "id": "home",
+          "offsetTop": 0,
+          "absoluteTop": 65
+        },
+        {
+          "id": "service-page",
+          "offsetTop": 0,
+          "absoluteTop": 965
+        },
+        {
+          "id": "about",
+          "offsetTop": 1193,
+          "absoluteTop": 2158
+        },
+        {
+          "id": "contact",
+          "offsetTop": 4608,
+          "absoluteTop": 5573
+        }
+      ]
+    },
+    {
+      "selector": "#contact",
+      "active": [
+        "Contact"
+      ],
+      "positions": [
+        {
+          "id": "home",
+          "offsetTop": 0,
+          "absoluteTop": 65
+        },
+        {
+          "id": "service-page",
+          "offsetTop": 0,
+          "absoluteTop": 965
+        },
+        {
+          "id": "about",
+          "offsetTop": 1193,
+          "absoluteTop": 2158
+        },
+        {
+          "id": "contact",
+          "offsetTop": 4608,
+          "absoluteTop": 5573
+        }
+      ]
+    }
+  ],
+  "contact": {
+    "dialogText": "Message sent (demo).",
+    "contactRequests": [],
+    "nameAfter": ""
+  },
+  "packageActions": 0,
+  "packageSelection": [
+    {
+      "text": "Business Websites",
+      "pressed": null,
+      "selected": null,
+      "cls": ""
+    },
+    {
+      "text": "Hotel / Villa / Cabana",
+      "pressed": null,
+      "selected": null,
+      "cls": "is-active"
+    }
+  ],
+  "commentsBefore": "AT\nAmara Thennakoon\n4 hours ago\n\nThis is a great initiative! Looking forward to collaborating with you.\n\nReply\nLike\n3\nG\nGuest\nJust now\n\nUX audit temporary local comment\n\nReply\nLike\n0",
+  "commentsAfterReload": "AT\nAmara Thennakoon\n4 hours ago\n\nThis is a great initiative! Looking forward to collaborating with you.\n\nReply\nLike\n0",
+  "mobileFirstTab": {
+    "tag": "A",
+    "cls": "",
+    "text": "Home",
+    "insideDialog": false
+  },
+  "menuFocusAfterOpen": {
+    "tag": "BUTTON",
+    "cls": "menu-btn is-open",
+    "text": "",
+    "insideDialog": false
+  },
+  "menuTabSequence": [
+    {
+      "tag": "BUTTON",
+      "cls": "btn btnHero",
+      "text": "Explore More",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "service-btn btn-primary",
+      "text": "Contact",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "service-btn btn-secondary",
+      "text": "Learn More",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "service-btn btn-primary",
+      "text": "Contact",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "service-btn btn-secondary",
+      "text": "Learn More",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "service-btn btn-primary",
+      "text": "Contact",
+      "insideDialog": false
+    }
+  ],
+  "menuClosedOnEscape": "false",
+  "detailFooterNavigation": {
+    "url": "http://127.0.0.1:4173/services/software-development-web-solutions#about",
+    "aboutElements": 0,
+    "y": 7911
+  },
+  "portfolioFocusAfterOpen": {
+    "tag": "BUTTON",
+    "cls": "service-detail-btn primary",
+    "text": "Fullscreen Preview",
+    "insideDialog": false
+  },
+  "portfolioNextTab": {
+    "tag": "BUTTON",
+    "cls": "portfolio-browser-action",
+    "text": "Fullscreen",
+    "insideDialog": false
+  },
+  "portfolioExternalLinks": 0,
+  "photoAfterArrowRight": {
+    "focus": {
+      "tag": "BUTTON",
+      "cls": "is-active",
+      "text": "01Baby Shoot3",
+      "insideDialog": false
+    },
+    "selected": "01\nBaby Shoot\n3"
+  },
+  "photoFocusAfterOpen": {
+    "tag": "BUTTON",
+    "cls": "photo-story-frame photo-story-frame-portrait",
+    "text": "01 View frame ↗",
+    "insideDialog": false
+  },
+  "photoNextTab": {
+    "tag": "BUTTON",
+    "cls": "photo-story-frame photo-story-frame-wide",
+    "text": "02 View frame ↗",
+    "insideDialog": false
+  },
+  "educationButtons": [
+    "",
+    "",
+    "Dismiss",
+    "Login",
+    "Register",
+    "Explore Courses",
+    "All"
+  ],
+  "authFocusAfterOpen": {
+    "tag": "BUTTON",
+    "cls": "education-primary-button",
+    "text": "Login",
+    "insideDialog": false
+  },
+  "authEscapeCloses": false,
+  "authTabSequence": [
+    {
+      "tag": "BUTTON",
+      "cls": "education-secondary-button",
+      "text": "Register",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "education-pill-button",
+      "text": "Explore Courses",
+      "insideDialog": false
+    },
+    {
+      "tag": "INPUT",
+      "cls": "",
+      "text": "",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "education-category-chip",
+      "text": "All",
+      "insideDialog": false
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "education-modal-close",
+      "text": "Close",
+      "insideDialog": true
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "is-active",
+      "text": "Login",
+      "insideDialog": true
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "",
+      "text": "Register",
+      "insideDialog": true
+    },
+    {
+      "tag": "INPUT",
+      "cls": "",
+      "text": "",
+      "insideDialog": true
+    },
+    {
+      "tag": "INPUT",
+      "cls": "",
+      "text": "",
+      "insideDialog": true
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "education-password-toggle",
+      "text": "",
+      "insideDialog": true
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "education-primary-button",
+      "text": "Login",
+      "insideDialog": true
+    },
+    {
+      "tag": "A",
+      "cls": "",
+      "text": "Home",
+      "insideDialog": false
+    }
+  ],
+  "reducedMotion": {
+    "contactHeading": "Contact Us",
+    "contactButton": "",
+    "runningAnimations": 1
+  },
+  "noWebGL": {
+    "errors": [],
+    "text": "NuraNova\nSOLUTIONS\nHome\nServices\nAbout Us\nContact\nRELIABLE DIGITAL PRODUCTS\nSoftware & Web Solutions\n\nWe design and build fast, trustworthy digital experiences that help brands launch, scale, and operate with confidence.\n\nStart a Project\nBack to Serv",
+    "rootChildren": 5
+  }
+}

@@ -1,0 +1,3 @@
+The implementation described in FIXES.md was rejected and reverted at the user request. The original design is restored. Current changes only add the supplied Bloom Capture branding and photography and retain the confirmed contact number. The previous implementation screenshots are historical, not the current website.
+
+The subsequent request specifically authorised a homepage-inspired design for the photography page and supplied photography packages. See [the current Bloom Capture update](BLOOM-CAPTURE-UPDATE.md) for the implemented scope and verification. The homepage and other page designs remain original.

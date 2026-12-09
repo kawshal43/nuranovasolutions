@@ -144,6 +144,14 @@ body {
   box-shadow: none;
 }
 
+/* Continue the landing-page backdrop through the footer without a tinted band. */
+.landing-flow + .footer {
+  background: transparent;
+  border-top: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 @media (max-width: 768px) {
   .landing-secondary-flow {
     margin-top: 0;

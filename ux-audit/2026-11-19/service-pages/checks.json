@@ -1,0 +1,556 @@
+{
+  "checks": [
+    {
+      "name": "Product and Marketing removed from catalog and slug lookup",
+      "passed": true
+    },
+    {
+      "name": "Software website preview data removed",
+      "passed": true
+    },
+    {
+      "name": "Homepage has exactly five service cards",
+      "passed": true
+    },
+    {
+      "name": "No removed service in homepage or footer",
+      "passed": true
+    },
+    {
+      "name": "Footer links lead to all five current services",
+      "passed": true
+    },
+    {
+      "name": "Removed product route returns to homepage",
+      "passed": true
+    },
+    {
+      "name": "software page renders",
+      "passed": true
+    },
+    {
+      "name": "software page contains no embedded website preview",
+      "passed": true
+    },
+    {
+      "name": "software has four service choices",
+      "passed": true
+    },
+    {
+      "name": "software choice 1 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "software choice 2 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "software choice 3 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "software choice 4 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "software enquiry receives keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "software WhatsApp carries selected project and encoded brief",
+      "passed": true
+    },
+    {
+      "name": "software FAQ expands",
+      "passed": true
+    },
+    {
+      "name": "design page renders",
+      "passed": true
+    },
+    {
+      "name": "design page contains no embedded website preview",
+      "passed": true
+    },
+    {
+      "name": "design has four service choices",
+      "passed": true
+    },
+    {
+      "name": "design choice 1 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "design choice 2 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "design choice 3 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "design choice 4 updates details and enquiry",
+      "passed": true
+    },
+    {
+      "name": "design enquiry receives keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "design WhatsApp carries selected project and encoded brief",
+      "passed": true
+    },
+    {
+      "name": "design FAQ expands",
+      "passed": true
+    },
+    {
+      "name": "education page renders",
+      "passed": true
+    },
+    {
+      "name": "education page contains no embedded website preview",
+      "passed": true
+    },
+    {
+      "name": "Education shows real API course data",
+      "passed": true
+    },
+    {
+      "name": "Course search filters results",
+      "passed": true
+    },
+    {
+      "name": "Course category filters results",
+      "passed": true
+    },
+    {
+      "name": "Education login dialog opens and receives focus",
+      "passed": true
+    },
+    {
+      "name": "Password visibility control works",
+      "passed": true
+    },
+    {
+      "name": "Escape closes education dialog and returns focus",
+      "passed": true
+    },
+    {
+      "name": "Education registration remains available",
+      "passed": true
+    },
+    {
+      "name": "48 service page, width and theme combinations fit",
+      "passed": true
+    },
+    {
+      "name": "Course API failures show friendly retry state",
+      "passed": true
+    },
+    {
+      "name": "Course retry successfully reloads data",
+      "passed": true
+    },
+    {
+      "name": "Empty catalog avoids database and admin instructions",
+      "passed": true
+    },
+    {
+      "name": "Learner dashboard preserved",
+      "passed": true
+    },
+    {
+      "name": "Photography design and package cards preserved",
+      "passed": true
+    },
+    {
+      "name": "AI creations page and original character preserved",
+      "passed": true
+    },
+    {
+      "name": "No removed websites requested by browser",
+      "passed": true
+    },
+    {
+      "name": "No browser runtime errors",
+      "passed": true
+    },
+    {
+      "name": "No detected WCAG A/AA violations in new service pages",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 360,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 1920,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 360,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 1920,
+      "passed": true
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 360,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 1920,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 360,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 1920,
+      "passed": true
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 360,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 1920,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 360,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 1920,
+      "passed": true
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    }
+  ],
+  "accessibility": [
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "kind": "software",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "kind": "software",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "kind": "design",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "kind": "design",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "kind": "education",
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "kind": "education",
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "kind": "education-login",
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "errors": [],
+  "externalRequests": []
+}

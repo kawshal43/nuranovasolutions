@@ -1,0 +1,117 @@
+{
+  "checks": [
+    {
+      "route": "/",
+      "width": 1440,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "width": 1440,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "width": 1440,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/photography-services",
+      "width": 1440,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "width": 1440,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "width": 1440,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "width": 390,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "width": 390,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/photography-services",
+      "width": 390,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "width": 390,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "width": 390,
+      "downHides": true,
+      "upReveals": true,
+      "smallJitterIgnored": true,
+      "layoutStable": true,
+      "visibleAtTop": true
+    }
+  ],
+  "keyboardRevealPassed": true,
+  "menuRemainsVisiblePassed": true,
+  "motionPassed": true,
+  "contactNavigationPassed": true,
+  "errors": []
+}

@@ -1,0 +1,895 @@
+{
+  "checks": [
+    {
+      "name": "Home is active on initial homepage",
+      "passed": true
+    },
+    {
+      "name": "Brand is an accessible homepage link",
+      "passed": true
+    },
+    {
+      "name": "Homepage Services navigation updates active state",
+      "passed": true
+    },
+    {
+      "name": "Homepage Services navigation avoids document reload",
+      "passed": true
+    },
+    {
+      "name": "Homepage About Us navigation updates active state",
+      "passed": true
+    },
+    {
+      "name": "Homepage About Us navigation avoids document reload",
+      "passed": true
+    },
+    {
+      "name": "Homepage Contact navigation updates active state",
+      "passed": true
+    },
+    {
+      "name": "Homepage Contact navigation avoids document reload",
+      "passed": true
+    },
+    {
+      "name": "Homepage Home navigation updates active state",
+      "passed": true
+    },
+    {
+      "name": "Homepage Home navigation avoids document reload",
+      "passed": true
+    },
+    {
+      "name": "Manual scroll uses document coordinates for nested sections",
+      "passed": true
+    },
+    {
+      "name": "Manual scroll back to top restores Home",
+      "passed": true
+    },
+    {
+      "name": "Liquid lens aligns with hovered link",
+      "passed": true
+    },
+    {
+      "name": "Liquid lens returns to active section",
+      "passed": true
+    },
+    {
+      "name": "software-development-web-solutions starts with Services active",
+      "passed": true
+    },
+    {
+      "name": "software-development-web-solutions Contact reaches correct page",
+      "passed": true
+    },
+    {
+      "name": "software-development-web-solutions contact heading clears navigation",
+      "passed": true
+    },
+    {
+      "name": "software-development-web-solutions browser Back returns to service",
+      "passed": true
+    },
+    {
+      "name": "design-creative-media starts with Services active",
+      "passed": true
+    },
+    {
+      "name": "design-creative-media Contact reaches correct page",
+      "passed": true
+    },
+    {
+      "name": "design-creative-media contact heading clears navigation",
+      "passed": true
+    },
+    {
+      "name": "design-creative-media browser Back returns to service",
+      "passed": true
+    },
+    {
+      "name": "photography-services starts with Services active",
+      "passed": true
+    },
+    {
+      "name": "photography-services Contact reaches correct page",
+      "passed": true
+    },
+    {
+      "name": "photography-services contact heading clears navigation",
+      "passed": true
+    },
+    {
+      "name": "photography-services browser Back returns to service",
+      "passed": true
+    },
+    {
+      "name": "video-production-editing starts with Services active",
+      "passed": true
+    },
+    {
+      "name": "video-production-editing Contact reaches correct page",
+      "passed": true
+    },
+    {
+      "name": "video-production-editing contact heading clears navigation",
+      "passed": true
+    },
+    {
+      "name": "video-production-editing browser Back returns to service",
+      "passed": true
+    },
+    {
+      "name": "education-tutorials starts with Services active",
+      "passed": true
+    },
+    {
+      "name": "education-tutorials Contact reaches correct page",
+      "passed": true
+    },
+    {
+      "name": "education-tutorials contact heading clears navigation",
+      "passed": true
+    },
+    {
+      "name": "education-tutorials browser Back returns to service",
+      "passed": true
+    },
+    {
+      "name": "Navigation fits all 96 route, width, and theme combinations",
+      "passed": true
+    },
+    {
+      "name": "Navigation strengthens its glass on scroll",
+      "passed": true
+    },
+    {
+      "name": "Closed mobile menu is absent from accessibility tree",
+      "passed": true
+    },
+    {
+      "name": "Mobile keyboard skips hidden desktop links",
+      "passed": true
+    },
+    {
+      "name": "Mobile menu opens as a modal with focus",
+      "passed": true
+    },
+    {
+      "name": "Mobile menu contains keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "Escape closes mobile menu and restores focus and scrolling",
+      "passed": true
+    },
+    {
+      "name": "Clicking outside mobile menu closes it",
+      "passed": true
+    },
+    {
+      "name": "Mobile Contact keeps service context and closes menu",
+      "passed": true
+    },
+    {
+      "name": "Resizing to desktop closes mobile menu and unlocks scroll",
+      "passed": true
+    },
+    {
+      "name": "Mobile menu fits short landscape screens",
+      "passed": true
+    },
+    {
+      "name": "Account menu has a label and receives focus",
+      "passed": true
+    },
+    {
+      "name": "Account menu arrow keys navigate options",
+      "passed": true
+    },
+    {
+      "name": "Account menu End reaches last action",
+      "passed": true
+    },
+    {
+      "name": "Escape restores account trigger focus",
+      "passed": true
+    },
+    {
+      "name": "Settings opens correct education account panel",
+      "passed": true
+    },
+    {
+      "name": "Signed-in mobile account popup fits screen",
+      "passed": true
+    },
+    {
+      "name": "Account options remain scrollable on short screens",
+      "passed": true
+    },
+    {
+      "name": "Administrator workspace actions preserved",
+      "passed": true
+    },
+    {
+      "name": "Failed sign out stays recoverable with visible feedback",
+      "passed": true
+    },
+    {
+      "name": "Successful sign out resets account and returns home",
+      "passed": true
+    },
+    {
+      "name": "Pointer highlights respond without moving navigation controls",
+      "passed": true
+    },
+    {
+      "name": "Liquid lens deforms during motion",
+      "passed": true
+    },
+    {
+      "name": "Reduced motion disables liquid animation",
+      "passed": true
+    },
+    {
+      "name": "No browser runtime errors",
+      "passed": true
+    },
+    {
+      "name": "No detected navigation WCAG A/AA violations",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 320,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 768,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 839,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 840,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "width": 2560,
+      "passed": true
+    }
+  ],
+  "accessibility": [
+    {
+      "route": "/",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/services/software-development-web-solutions",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/services/design-creative-media",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/services/photography-services",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/services/video-production-editing",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/services/education-tutorials",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "mobile-menu",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "account-menu",
+      "theme": "dark",
+      "violations": []
+    }
+  ],
+  "errors": []
+}

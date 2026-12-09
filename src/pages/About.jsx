@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import "./About.css";
+import "./WebsitePackages.css";
+import ResponsiveImage from "../components/ResponsiveImage";
 
-import heroImg from "../assets/first.png";
-import blurImg from "../assets/h.png";
+const heroImg = "/src-assets/first.png";
 
 const TITLE = "More Than\nJust Code.";
 const DESCRIPTION =
@@ -14,20 +15,20 @@ const CAPABILITIES = [
   "Photography",
   "AI Video",
   "Design",
-  "Marketing",
+  "Learning",
 ];
 
 const REASONS = [
   {
     number: "01",
     title: "Many talents. One team.",
-    text: "Developers, designers, media creators, photographers, and marketers work together around one clear goal.",
+    text: "Developers, designers, media creators, photographers, and educators work together around one clear goal.",
     accent: "blue",
   },
   {
     number: "02",
     title: "Everything stays connected.",
-    text: "Your website, app, visuals, AI video, photography, and marketing feel like one brand—not separate pieces.",
+    text: "Your website, app, visuals, AI video, photography, and learning feel like one brand—not separate pieces.",
     accent: "violet",
   },
   {
@@ -173,6 +174,18 @@ export default function About() {
   );
   const [openReason, setOpenReason] = useState(null);
   const [websiteType, setWebsiteType] = useState("business");
+  const [compactPackages, setCompactPackages] = useState(() =>
+    window.matchMedia("(max-width: 1023px)").matches,
+  );
+  const PackageCard = compactPackages ? "details" : "article";
+  const PackageHeading = compactPackages ? "summary" : "div";
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setCompactPackages(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 768px)");
@@ -206,7 +219,7 @@ export default function About() {
   useEffect(() => {
     if (!started) return undefined;
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 1023px)").matches;
     if (reduceMotion) {
       const revealTimer = window.setTimeout(() => {
         setTypedTitle(TITLE);
@@ -258,12 +271,6 @@ export default function About() {
   return (
     <section className={`about-page landing-panel landing-about-panel ${started ? "is-visible" : ""}`} id="about" ref={wrapRef}>
       <div className="about-hero">
-        <div
-          className="about-blur-bg"
-          style={{ backgroundImage: `url(${blurImg})` }}
-          aria-hidden="true"
-        />
-
         <div className="about-hero-content">
           <h2 className="about-title" aria-label={TITLE.replace("\n", " ")}>
             <span aria-hidden="true">{typedTitle}</span>
@@ -281,8 +288,9 @@ export default function About() {
         </div>
 
         <div className="about-hero-img">
-          <img
+          <ResponsiveImage
             src={heroImg}
+            sizes="(max-width: 1023px) 85vw, 500px"
             alt="NuraNova digital creativity illustration"
             className={`about-hero-illustration ${started ? "is-floating" : ""}`}
             draggable="false"
@@ -300,7 +308,7 @@ export default function About() {
             <span> One easier journey.</span>
           </h2>
           <p>
-            Everything your business needs—technology, creative, and marketing—from one trusted team.
+            Everything your business needs—technology, creativity, and learning—from one trusted team.
           </p>
         </header>
 
@@ -361,7 +369,9 @@ export default function About() {
         <header className="project-start-heading">
           <span>Website packages</span>
           <h2 id="project-start-title">Find the right website package.</h2>
-          <p>Choose your website type, compare packages, and see what is included.</p>
+          <p>{compactPackages
+            ? "Compare prices at a glance. Tap a package to see what is included."
+            : "Compare website packages, prices, and everything included."}</p>
         </header>
 
         <div className="project-browser">
@@ -371,6 +381,7 @@ export default function About() {
                   {Object.entries(WEBSITE_PACKAGES).map(([key, category]) => (
                     <button
                       className={websiteType === key ? "is-active" : ""}
+                      aria-pressed={websiteType === key}
                       key={key}
                       onClick={() => setWebsiteType(key)}
                       type="button"
@@ -382,31 +393,44 @@ export default function About() {
 
                 <div className="web-price-grid" key={websiteType}>
                   {Object.entries(WEBSITE_PACKAGES[websiteType].packages).map(([tier, websitePackage]) => (
-                    <article className={`web-price-card ${tier === "premium" ? "is-premium" : ""}`} key={tier}>
-                      <span className="web-price-discount">15% OFF</span>
-                      <header>
-                        <span>{tier === "premium" ? "★ Best Value" : `${tier} package`}</span>
-                        <h3>{websitePackage.name}</h3>
-                        <p>{websitePackage.bestFor}</p>
-                      </header>
-
-                      <div className="web-price-amount">
-                        <small>{formatOriginalPrice(websitePackage.price)}</small>
-                        <strong>{websitePackage.price}</strong>
-                        <span>Limited offer price</span>
+                    <PackageCard
+                      className={`web-price-card ${tier === "premium" ? "is-premium" : ""}`}
+                      name={compactPackages ? `website-packages-${websiteType}` : undefined}
+                      key={tier}
+                    >
+                      <PackageHeading className="web-price-summary">
+                        <span className="web-price-summary-top">
+                          <span className="web-price-name">{websitePackage.name}</span>
+                          <span className="web-price-discount">15% OFF</span>
+                        </span>
+                        <span className="web-price-summary-bottom">
+                          <strong className="web-price-current">{websitePackage.price}</strong>
+                          {compactPackages && <span className="web-price-toggle">
+                            Details
+                            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                              <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </span>}
+                        </span>
+                      </PackageHeading>
+                      <div className="web-price-details">
+                        {websitePackage.recommended && <span className="web-price-recommendation">Best value</span>}
+                        <p className="web-price-best-for">{websitePackage.bestFor}</p>
+                        <div className="web-price-original">
+                          <s>{formatOriginalPrice(websitePackage.price)}</s>
+                          <span>Limited offer price</span>
+                        </div>
+                        <div className="web-price-included">Domain, hosting &amp; SSL included</div>
+                        <ul>
+                          {websitePackage.features.map((feature) => (
+                            <li key={feature}>
+                              <i aria-hidden="true">✓</i>
+                              {feature}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-
-                      <div className="web-price-included">Domain, hosting &amp; SSL included</div>
-
-                      <ul>
-                        {websitePackage.features.map((feature) => (
-                          <li key={feature}>
-                            <i aria-hidden="true">✓</i>
-                            {feature}
-                          </li>
-                        ))}
-                      </ul>
-                    </article>
+                    </PackageCard>
                   ))}
                 </div>
             </div>

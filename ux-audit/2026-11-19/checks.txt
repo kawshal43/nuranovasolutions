@@ -1,0 +1,49 @@
+NuraNova UI/UX audit — 19 November 2026
+Workspace: D:\NuraNova\nuranovasolutions-main
+
+Application files were not edited. Build output was regenerated in ignored dist/.
+Audit dependencies were installed outside the repository in:
+  %TEMP%\nuranova-ux-audit-tools
+  playwright, axe-core
+
+BUILD — PASS
+Command: npm.cmd run build
+Vite 7.3.1; 658 modules transformed; completed in 5.07 seconds.
+Main CSS: 201.72 kB; gzip estimate 37.72 kB.
+Main JS: 1,296.09 kB; gzip estimate 363.26 kB.
+Warning: some chunks exceed 500 kB after minification.
+
+LINT — FAIL
+Command: npm.cmd run lint
+6 errors, 1 warning:
+  src/components/Navbar.jsx:84:5 — react-hooks/set-state-in-effect
+  src/components/Navbar.jsx:150:7 — react-hooks/set-state-in-effect
+  src/components/ProtectedVideoPlayer.jsx:38:5 — react-hooks/set-state-in-effect
+  src/components/YouTubeCustomPlayer.jsx:83:5 — react-hooks/set-state-in-effect
+  src/pages/Contact.jsx:310:9 — react-hooks/set-state-in-effect
+  src/pages/EducationPlatform.jsx:172:10 — no-unused-vars (isPremiumUser)
+  src/pages/Contact.jsx:269:27 — react-hooks/exhaustive-deps warning (ref cleanup)
+These are lint findings; they are not all independently proven visual defects.
+
+BROWSER AUDIT — COMPLETE
+Production preview: npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+Browser: locally installed Google Chrome via Playwright, headless.
+Main script: audit.mjs — 15 route/viewport/theme scenarios, screenshots, axe-core,
+  resource data, DOM measurements, image checks, and fragment checks.
+Interaction script: interactions.mjs — keyboard, contact, comments, packages,
+  lightboxes, tabs, education auth presentation, reduced motion.
+Supplemental script: supplemental.mjs — six targeted screenshot configurations
+  plus a stalled decorative image; contact captures were corrected with
+  supplemental.mjs --contact-only.
+Evidence: results.json, interactions.json, supplemental.json.
+The extra disabled-WebGL probe preserved application text; no crash is asserted.
+
+API LIMITATION
+The local backend at http://localhost:8080 was unavailable.
+Successful authentication, learner progress, protected media, profile editing,
+and admin operations were not verified. No claims are made about their success
+or failure on a properly configured live deployment.
+
+REPORT VERIFICATION
+export-findings.mjs exports 66 unique findings to CSV and verifies local links.
+Screenshots are local audit evidence, not mockups or proposed redesigns.

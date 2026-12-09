@@ -5,108 +5,136 @@ export const serviceCatalog = [
     description:
       "Modern, scalable web and software solutions built for performance and security.",
     image: "/services/software.png",
-    eyebrow: "Reliable digital products",
+    eyebrow: "Design. Develop. Deliver.",
     subtitle:
-      "We design and build fast, trustworthy digital experiences that help brands launch, scale, and operate with confidence.",
+      "We design and develop modern websites, e-commerce platforms, and custom digital solutions built around your business goals.",
     overview:
-      "From company websites to custom business tools, we turn ideas into polished digital products with clear structure, modern performance, and long-term maintainability in mind.",
-    heroStats: ["Responsive platforms", "Scalable architecture", "Launch-ready builds"],
+      "From polished company websites to custom business systems, we craft premium digital experiences that look sharp, load fast, and help brands grow with confidence.",
+    heroStats: ["Mobile-First", "SEO-Ready", "Built for Performance"],
+    heroHeadingAccent: "Grow Your Business.",
+    heroPrimaryCtaLabel: "View Our Work",
+    heroPrimaryCtaHref: "#software-showcase",
+    heroSecondaryCtaLabel: "Get a Free Quote",
+    heroSecondaryCtaHref: "#sx-enquiry",
+    heroPreviewLabel: "Featured web experience",
+    heroPreviewSummary:
+      "A premium showcase layout that demonstrates how responsive design, elegant UI, and strong business storytelling work together.",
+    solutionType: "software-showcase-premium",
     portfolioProjects: [
       {
-        name: "Portfolio Website",
-        url: "https://kawshal.vercel.app",
+        name: "RestoBite Restaurant Website",
+        url: "https://restaurantsystem-one.vercel.app/",
         description:
-          "Personal portfolio showcasing projects, skills, and a modern UI built to present work clearly and professionally.",
-        tech: ["React", "Vite"],
+          "A modern responsive restaurant website built to showcase menus, featured dishes, promotions, and contact details through a smooth customer-friendly experience.",
+        tech: [
+          "Responsive design across all devices",
+          "Digital menu & featured dishes showcase",
+          "Promotions, testimonials & restaurant story",
+          "Contact form, location & social links",
+        ],
+        category: "Restaurant & Food Service Website",
+        accentLabel: "01",
+        primaryActionLabel: "View Website",
+        secondaryActionLabel: "Start Similar Project",
       },
       {
-        name: "NuraNova Official Website",
-        url: "https://nuranova.vercel.app",
+        name: "Bookly Booking Platform",
+        url: "https://bookly-dusky.vercel.app/",
         description:
-          "Company website with services, branding, and a polished business-focused interface for presenting the brand online.",
-        tech: ["React", "Vite", "Spring Boot"],
+          "An online appointment and service booking platform designed to simplify scheduling, service management, and customer engagement for modern businesses.",
+        tech: [
+          "Appointment scheduling & service booking",
+          "Staff management & business onboarding",
+          "Analytics dashboard & booking insights",
+          "Responsive demo, login & customer-friendly UX",
+        ],
+        category: "Appointment & Service Booking Platform",
+        accentLabel: "02",
+        primaryActionLabel: "View Website",
+        secondaryActionLabel: "Start Similar Project",
       },
       {
-        name: "POS System",
-        url: "https://POS.vercel.app",
+        name: "Retail POS System",
+        url: "https://pos-nine-blond.vercel.app",
         description:
-          "Point of Sale system with billing, dashboard, and management workflows for daily business operations.",
-        tech: ["React", "Backend API"],
-        previewMode: "restricted",
-        previewNote:
-          "This deployment currently blocks iframe embedding, so the live preview is available through the full-site link instead.",
-      },
-      {
-        name: "Class Management System",
-        url: "https://class.vercel.app",
-        description:
-          "System for managing classes, students, and schedules with a practical dashboard-style experience.",
-        tech: ["React", "Backend"],
+          "A full-featured point-of-sale system for shops with login access, product handling, sales flow, billing, and business reporting in one dashboard.",
+        tech: [
+          "Secure login & access control",
+          "Product & inventory management",
+          "Sales and billing workflow",
+          "Reports & shop performance tracking",
+        ],
+        category: "Shop Management & POS System",
+        accentLabel: "03",
+        primaryActionLabel: "View Website",
+        secondaryActionLabel: "Start Similar Project",
       },
     ],
     highlights: [
       {
-        title: "Custom Web Platforms",
-        description: "Purpose-built websites and web apps aligned to your brand, goals, and workflows.",
+        title: "Custom Websites & Platforms",
+        description: "Purpose-built websites and web applications aligned to your brand, goals, and operational flow.",
       },
       {
-        title: "UI-Focused Frontend Development",
-        description: "Clean, responsive interfaces that feel modern on desktop, tablet, and mobile.",
+        title: "Responsive UI/UX Systems",
+        description: "Premium user interfaces optimized for desktop, tablet, and mobile with clear interaction design.",
       },
       {
-        title: "Business Workflow Tools",
-        description: "Internal dashboards, admin panels, and operational tools that reduce manual work.",
+        title: "Performance-Driven Development",
+        description: "Fast-loading frontends and dependable backend integrations that support scale and stability.",
       },
       {
-        title: "Ongoing Improvement",
-        description: "Structured updates, fixes, and refinements after launch so the product stays dependable.",
+        title: "Business-Centered Delivery",
+        description: "Solutions shaped around credibility, conversion, workflow efficiency, and long-term maintainability.",
       },
     ],
     idealFor: [
-      "Startups validating a product idea",
-      "Small businesses needing a credible digital presence",
-      "Teams replacing manual processes with web tools",
-      "Brands preparing for growth or relaunch",
+      "Businesses that need a modern, credible web presence",
+      "Brands launching service websites or e-commerce stores",
+      "Teams improving booking, inquiry, or order workflows",
+      "Companies preparing for digital growth or relaunch",
     ],
     process: [
       {
         step: "01",
-        title: "Discover & Scope",
-        description: "We define goals, users, key pages, and the level of functionality needed.",
+        title: "Discover",
+        description: "We understand your business, audience, and requirements before structuring the solution.",
       },
       {
         step: "02",
-        title: "Structure & Design",
-        description: "Layouts, flows, and interface direction are shaped before development starts.",
+        title: "Design",
+        description: "We create the structure, layout, and visual direction needed for a premium user experience.",
       },
       {
         step: "03",
-        title: "Build & Integrate",
-        description: "We develop the product with performance, responsiveness, and reliability in mind.",
+        title: "Develop",
+        description: "We build, test, and optimize your website or platform for performance and reliability.",
       },
       {
         step: "04",
-        title: "Review & Refine",
-        description: "Feedback is collected, tested, and folded back into the product before launch.",
-      },
-      {
-        step: "05",
         title: "Launch & Support",
-        description: "Deployment guidance and post-launch refinements help the product stay stable.",
+        description: "We launch your project cleanly and stay available for updates, maintenance, and growth support.",
       },
     ],
     deliverables: [
-      "Strategy-aligned page or feature structure",
-      "Responsive UI implementation",
-      "Core interaction flows and reusable components",
-      "Launch-ready optimized build",
-      "Content update guidance",
-      "Post-launch support recommendations",
+      "Responsive website or platform design",
+      "Reusable UI components and structured page system",
+      "Optimized frontend implementation",
+      "Core business interactions and integrations",
+      "Launch-ready deployment package",
+      "Support guidance after release",
     ],
     differentiators: [
-      "Balanced thinking across design, engineering, and business goals",
-      "Focused communication throughout the project lifecycle",
-      "Solutions tailored to the real problem rather than generic templates",
+      "Designed around you",
+      "All-in-one team",
+      "Performance focused",
+      "Support you can rely on",
+    ],
+    differentiatorDetails: [
+      "We don't use one-size-fits-all templates. Every website is designed for your business.",
+      "Design, development, and media production live under one trusted team.",
+      "Fast loading, mobile friendly, and SEO-ready websites that perform.",
+      "We stay available for updates, maintenance, and ongoing support.",
     ],
     faqs: [
       {
@@ -126,9 +154,58 @@ export const serviceCatalog = [
         answer: "Yes. We can support stabilization, updates, and future enhancements after the first release.",
       },
     ],
-    ctaTitle: "Ready to build something dependable?",
+    pricingTitle: "Simple, Transparent Pricing",
+    pricingSubtitle:
+      "Choose the best package for your business. All packages include responsive design and basic SEO.",
+    pricingPlans: [
+      {
+        name: "Starter Website",
+        tagline: "Perfect for individuals and small businesses.",
+        price: "LKR 45,000",
+        pricePrefix: "Starting from",
+        features: [
+          "Up to 5 Pages",
+          "Responsive Design",
+          "Basic SEO",
+          "Contact Form",
+          "2 Weeks Delivery",
+          "1 Month Support",
+        ],
+      },
+      {
+        name: "Business Website",
+        tagline: "Ideal for growing businesses.",
+        badge: "Most Popular",
+        featured: true,
+        price: "LKR 85,000",
+        pricePrefix: "Starting from",
+        features: [
+          "Up to 10 Pages",
+          "Responsive Design",
+          "On-page SEO",
+          "Contact / Lead System",
+          "3-4 Weeks Delivery",
+          "2 Months Support",
+        ],
+      },
+      {
+        name: "E-commerce / Custom",
+        tagline: "For online stores and custom solutions.",
+        price: "LKR 150,000+",
+        pricePrefix: "Starting from",
+        features: [
+          "Unlimited Pages",
+          "Advanced Features",
+          "Payment Integration",
+          "Inventory Management",
+          "Custom Functionality",
+          "3 Months Support",
+        ],
+      },
+    ],
+    ctaTitle: "Have a Website Idea? Let's Build It Properly.",
     ctaText:
-      "We can shape the right scope, visual direction, and delivery plan for your next digital product.",
+      "Tell us about your business and receive a suitable recommendation and quotation.",
     accent: {
       primary: "#38bdf8",
       secondary: "#a78bfa",
@@ -345,7 +422,7 @@ export const serviceCatalog = [
     slug: "photography-services",
     title: "Photography Services",
     description:
-      "Creative and professional photography for events and products.",
+      "Portrait shoots, graduation stories, and event photography with Bloom Capture.",
     image: "/services/photography.png",
     eyebrow: "Clean visual capture",
     subtitle:
@@ -545,109 +622,6 @@ export const serviceCatalog = [
       primary: "#22c55e",
       secondary: "#38bdf8",
       glow: "#86efac",
-    },
-  },
-  {
-    slug: "product-brand-marketing",
-    title: "Product & Marketing",
-    description:
-      "Strategic visuals and media to grow product visibility and engagement.",
-    image: "/services/marketing.png",
-    eyebrow: "Visibility with intent",
-    subtitle:
-      "We create marketing-focused visual content that helps brands present offers clearly, attract attention, and stay memorable across channels.",
-    overview:
-      "Marketing content works best when it combines clear messaging with strong visuals. We help brands package their products and services in ways that look modern and communicate value quickly.",
-    heroStats: ["Campaign-ready media", "Stronger brand visibility", "Content with direction"],
-    highlights: [
-      {
-        title: "Promotional Campaign Content",
-        description: "Creative assets built for launches, awareness pushes, and product promotions.",
-      },
-      {
-        title: "Social Visibility Content",
-        description: "Branded media prepared to support consistency and engagement on key platforms.",
-      },
-      {
-        title: "Offer Presentation Assets",
-        description: "Visual content that helps products and services feel easier to understand and trust.",
-      },
-      {
-        title: "Cross-Channel Content Packaging",
-        description: "Adapted assets for websites, ads, social media, and digital campaign touchpoints.",
-      },
-    ],
-    idealFor: [
-      "Brands launching or repositioning offers",
-      "Businesses needing stronger campaign visuals",
-      "Teams trying to improve online visibility",
-      "Products that need clearer market presentation",
-    ],
-    process: [
-      {
-        step: "01",
-        title: "Goal Alignment",
-        description: "We define what the campaign or content needs to communicate and achieve.",
-      },
-      {
-        step: "02",
-        title: "Message & Visual Direction",
-        description: "The core message is translated into a stronger visual communication route.",
-      },
-      {
-        step: "03",
-        title: "Asset Production",
-        description: "Campaign-ready media and supporting visuals are created across needed formats.",
-      },
-      {
-        step: "04",
-        title: "Refinement",
-        description: "Key materials are improved for clarity, impact, and consistency.",
-      },
-      {
-        step: "05",
-        title: "Deployment Support",
-        description: "Assets are packaged so they can be published and used smoothly across channels.",
-      },
-    ],
-    deliverables: [
-      "Branded campaign visual assets",
-      "Product or service promotion media",
-      "Multi-format content exports",
-      "Clearer offer communication materials",
-      "Platform-specific content adaptations",
-      "Refinement and review rounds",
-    ],
-    differentiators: [
-      "We aim for marketing content that feels strategic, not generic",
-      "Visual decisions are tied back to audience attention and message clarity",
-      "The output is designed to work across the channels brands actually use",
-    ],
-    faqs: [
-      {
-        question: "Do you create content for social media campaigns?",
-        answer: "Yes. Social-ready content can be part of the service, including campaign-focused variations.",
-      },
-      {
-        question: "Can you support both product-based and service-based businesses?",
-        answer: "Yes. The messaging and asset approach can be adapted to either model.",
-      },
-      {
-        question: "Is this more about design or marketing strategy?",
-        answer: "It sits between the two. The goal is to create stronger marketing-facing visual communication.",
-      },
-      {
-        question: "Can you prepare content for multiple platforms?",
-        answer: "Yes. Deliverables can be adapted to fit different channels and formats.",
-      },
-    ],
-    ctaTitle: "Need stronger marketing-facing content?",
-    ctaText:
-      "We can help your brand show up more clearly, more professionally, and with better visual impact.",
-    accent: {
-      primary: "#fb7185",
-      secondary: "#f59e0b",
-      glow: "#fda4af",
     },
   },
 ];

@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import "./App.css";
-import AppBootOverlay from "./components/AppBootOverlay";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Background from "./components/Background";
 import LandingPage from "./pages/LandingPage";
-import ServiceDetail from "./pages/ServiceDetail";
+
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const Apps = lazy(() => import("./pages/Apps"));
+const AppDetail = lazy(() => import("./pages/AppDetail"));
+const AppGuide = lazy(() => import("./pages/AppGuide"));
 
 export default function App() {
-  const [bootReady, setBootReady] = useState(false);
   const [theme, setTheme] = useState(() => {
-    if (typeof window === "undefined") return "light";
-    return localStorage.getItem("nuranova-theme") || "light";
+    if (typeof window === "undefined") return "dark";
+    return localStorage.getItem("nuranova-theme") || "dark";
   });
 
   useEffect(() => {
@@ -23,15 +25,19 @@ export default function App() {
   return (
     <>
       <Background theme={theme} />
-      {!bootReady && <AppBootOverlay onComplete={() => setBootReady(true)} />}
       <Navbar
         theme={theme}
         onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
       />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/services/:slug" element={<ServiceDetail />} />
-      </Routes>
+      <Suspense fallback={<main className="page-loading" role="status">Loading page…</main>}>
+        <Routes>
+          <Route path="/" element={<LandingPage theme={theme} />} />
+          <Route path="/apps" element={<Apps />} />
+          <Route path="/apps/:slug" element={<AppDetail />} />
+          <Route path="/apps/:slug/guide" element={<AppGuide />} />
+          <Route path="/services/:slug" element={<ServiceDetail />} />
+        </Routes>
+      </Suspense>
       <Footer />
     </>
   );

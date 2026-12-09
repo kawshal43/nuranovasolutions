@@ -1,0 +1,117 @@
+{
+  "checks": [
+    {
+      "name": "All six original reason cards retained",
+      "passed": true
+    },
+    {
+      "name": "Card 1 responds with fluid movement",
+      "passed": true
+    },
+    {
+      "name": "Card 1 settles and stops its animation loop",
+      "passed": true
+    },
+    {
+      "name": "Card 2 responds with fluid movement",
+      "passed": true
+    },
+    {
+      "name": "Card 2 settles and stops its animation loop",
+      "passed": true
+    },
+    {
+      "name": "Card 3 responds with fluid movement",
+      "passed": true
+    },
+    {
+      "name": "Card 3 settles and stops its animation loop",
+      "passed": true
+    },
+    {
+      "name": "Card 4 responds with fluid movement",
+      "passed": true
+    },
+    {
+      "name": "Card 4 settles and stops its animation loop",
+      "passed": true
+    },
+    {
+      "name": "Card 5 responds with fluid movement",
+      "passed": true
+    },
+    {
+      "name": "Card 5 settles and stops its animation loop",
+      "passed": true
+    },
+    {
+      "name": "Card 6 responds with fluid movement",
+      "passed": true
+    },
+    {
+      "name": "Card 6 settles and stops its animation loop",
+      "passed": true
+    },
+    {
+      "name": "Stationary pointer stops scheduling motion frames",
+      "passed": true
+    },
+    {
+      "name": "Reduced motion clears spring state immediately",
+      "passed": true
+    },
+    {
+      "name": "Reduced motion does not restart on hover",
+      "passed": true
+    },
+    {
+      "name": "Motion preference can be re-enabled",
+      "passed": true
+    },
+    {
+      "name": "Off-screen cards release motion state",
+      "passed": true
+    },
+    {
+      "name": "Mobile tap expands original card details",
+      "passed": true
+    },
+    {
+      "name": "Touch creates a soft ripple without pointer tilt",
+      "passed": true
+    },
+    {
+      "name": "Mobile accordion still collapses",
+      "passed": true
+    },
+    {
+      "name": "Touch scrolling remains native",
+      "passed": true
+    },
+    {
+      "name": "Cards fit viewport 320",
+      "passed": true
+    },
+    {
+      "name": "Cards fit viewport 390",
+      "passed": true
+    },
+    {
+      "name": "Cards fit viewport 768",
+      "passed": true
+    },
+    {
+      "name": "Cards fit viewport 1024",
+      "passed": true
+    },
+    {
+      "name": "Cards fit viewport 1440",
+      "passed": true
+    },
+    {
+      "name": "No browser runtime errors",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,217 @@
+{
+  "layouts": [
+    {
+      "theme": "light",
+      "account": false,
+      "width": 320,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 390,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 768,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 839,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 840,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": false,
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 320,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 390,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 768,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 839,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 840,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "theme": "light",
+      "account": true,
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 320,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 390,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 768,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 839,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 840,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": false,
+      "width": 2560,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 320,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 390,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 768,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 839,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 840,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 1024,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "theme": "dark",
+      "account": true,
+      "width": 2560,
+      "passed": true
+    }
+  ],
+  "accessibility": [
+    {
+      "theme": "light",
+      "alignment": {
+        "leftInset": 37,
+        "rightInset": 37,
+        "centreDifference": 0
+      },
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "alignment": {
+        "leftInset": 37,
+        "rightInset": 37,
+        "centreDifference": 0
+      },
+      "violations": []
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,18 @@
+.free-apps-band {
+  position: relative;
+  padding: clamp(48px, 7vw, 100px) 20px;
+  font-family: "Plus Jakarta Sans", "Roboto", sans-serif;
+}
+.free-apps-band__shell { max-width: 1110px; margin: 0 auto; }
+.free-apps-band__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin-bottom: 32px; }
+.free-apps-band__eyebrow { color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.free-apps-band__title { margin: 14px 0; color: var(--text-primary); font-size: clamp(32px, 4vw, 48px); line-height: 1.12; letter-spacing: -.055em; font-weight: 800; }
+.free-apps-band__title span { color: var(--text-muted); }
+.free-apps-band__sub { max-width: 52ch; margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.8; }
+.free-apps-band__head > .product-button { flex-shrink: 0; }
+.free-apps-band__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 800px) {
+  .free-apps-band__head { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .free-apps-band__grid { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; }
+}
+@media (max-width: 420px) { .free-apps-band { padding-inline: 14px; } }

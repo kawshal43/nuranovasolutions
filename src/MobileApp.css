@@ -1,0 +1,209 @@
+.mobile-page-context { display: none; }
+.section-nav-label-mobile { display: none; }
+
+@media (max-width: 1023px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { overscroll-behavior-y: none; }
+  #root { --mobile-header-height: 64px; }
+
+  /* Persistent app chrome and a clear route back to the service catalogue. */
+  .navbar[data-scroll-hidden="true"] { transform: translate3d(-50%, 0, 0); pointer-events: auto; }
+  .navbar[data-service="true"] .brand { display: none; }
+  #root .navbar .navbar-glass { background: var(--app-bg); }
+  .mobile-page-context { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .mobile-page-context a { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; color: var(--ng-ink); }
+  .mobile-page-context > span { color: var(--ng-ink); font-size: 16px; font-weight: 750; line-height: 1.2; }
+  .mobile-bottom-nav { transition: visibility 100ms; }
+  .mobile-bottom-nav[data-keyboard-open="true"] { visibility: hidden; pointer-events: none; }
+  .mobile-bottom-nav a { touch-action: manipulation; }
+  .mobile-bottom-nav a:active { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+
+  /* Keep the contact illustration beside the title instead of below the copy. */
+  #root .c-hero-grid {
+    --contact-title-art-size: clamp(96px, 28vw, 156px);
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #root .c-hero-left .c-title {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--contact-title-art-size) * .7143);
+    padding-right: calc(var(--contact-title-art-size) + 12px);
+    font-size: clamp(30px, 8.5vw, 42px);
+    white-space: nowrap;
+  }
+  #root .c-hero-right {
+    position: absolute;
+    top: 0;
+    right: 18px;
+    width: var(--contact-title-art-size);
+    justify-content: center;
+    pointer-events: none;
+  }
+  #root .c-hero-illu { width: 100%; transform: none; will-change: auto; }
+
+  /* Four compact section links stay visible without a horizontal scrollbar. */
+  #root :is(.sx-jumpnav, .bc-jumpnav) {
+    position: sticky;
+    top: var(--mobile-header-height);
+    z-index: 100;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--nav-border);
+    border-radius: 0;
+    background: var(--app-bg);
+    box-shadow: 0 4px 10px #0f172a06;
+    overflow: visible;
+  }
+  #root :is(.sx-jumpnav, .bc-jumpnav) a {
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 4px;
+    font-size: 14px;
+    line-height: 1.3;
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    gap: 0;
+  }
+  .section-nav-label-desktop { display: none; }
+  .section-nav-label-mobile { display: inline; }
+  #root :is(.sx-jumpnav, .bc-jumpnav) a svg { display: none; }
+  #root :is(.sx-page, .bc-page) section[id] { scroll-margin-top: 76px; }
+
+  /* Body text and controls use phone-friendly sizes throughout every page. */
+  #root :is(.sx-page, .bc-page, .ai-creation-page, .education-page) p {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  #root :is(.sx-page, .bc-page, .education-page) :is(li, label) { font-size: 14px; line-height: 1.6; }
+  #root :is(.services-page, .about-page, .contact-page, .sx-page, .bc-page, .ai-creation-page, .education-page)
+    :is(button, summary, [role="tab"], a[class*="button"]) {
+    min-height: 44px;
+    font-size: 14px;
+    touch-action: manipulation;
+  }
+  #root :is(.sx-page, .bc-page, .ai-creation-page, .education-page, .contact-page)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    min-height: 48px;
+    max-width: 100%;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+  #root :is(.sx-page, .bc-page, .contact-page) textarea { min-height: 120px; }
+  #root :is(.sx-enquiry-form, .bc-enquiry-form, .c-form) :is(button[type="submit"], .sx-button, .bc-button) { min-height: 50px; }
+  #root :is(.sx-enquiry-form, .bc-enquiry-form) label { gap: 8px; }
+  #root .bc-enquiry-form .bc-checkbox { min-height: 44px; padding-block: 8px; font-size: 14px; }
+  #root :is(.sx-button, .bc-button, .sx-text-link, .bc-text-link, .education-back-link) { min-height: 44px; font-size: 14px; }
+  #root :is(.sx-eyebrow, .bc-eyebrow, .education-overline) { font-size: 12px; }
+  #root .sx-card-title { font-size: 20px; }
+  #root .sx-card-description { font-size: 16px; line-height: 1.65; }
+  #root .sx-card-action { font-size: 14px; }
+  #root :is(.sx-scope-note, .sx-enquiry-note, .sx-art-overline, .sx-art-board-copy > span, .c-note, .c-comment-helper) { font-size: 14px; line-height: 1.6; }
+  #root .bc-hero-photo figcaption { display: none; }
+  #root :is(.sx-back, .bc-back) { min-height: 44px; font-size: 14px; }
+  #root :is(.sx-back, .bc-back, .education-back-link) { display: none; }
+  #root .education-shell-bar { margin-bottom: 16px; }
+  #root .education-shell-bar h1 { font-size: 16px; }
+  #root .sx-offer-card[aria-pressed="true"] { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+  #root :is(.sx-faq summary, .bc-faq summary) { min-height: 56px; font-size: 16px; padding-block: 16px; }
+  #root :is(.sx-hero, .bc-hero) { padding-top: 20px; }
+  #root :is(.sx-hero, .bc-hero, .education-landing-hero, .ai-hero) { grid-template-columns: minmax(0, 1fr); }
+  #root :is(.sx-offer-grid, .bc-services-grid, .bc-packages-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #root :is(section.sx-section, section.bc-section) { padding-block: 48px; }
+  #root :is(.sx-section-heading, .bc-section-heading) { gap: 20px; }
+  #root :is(.sx-art-tag, .bc-art-label, .ai-hero-status, .ai-aurora) { display: none; }
+  #root :is(.sx-hero-actions, .bc-hero-actions) { gap: 12px; flex-wrap: wrap; }
+
+  /* Package and gallery filters are horizontal rails instead of tiny text. */
+  #root .bc-segment {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px;
+    scrollbar-width: thin;
+  }
+  #root .bc-segment button { flex: 0 0 auto; min-height: 44px; padding: 10px 14px; font-size: 14px; white-space: nowrap; }
+  #root .bc-segment button span { font-size: 12px; }
+  #root .bc-package-features { gap: 10px; }
+  #root .bc-package-features li { font-size: 14px; }
+  #root .bc-service-tile { text-align: left; }
+  #root .bc-service-tile h3 { font-size: 20px; }
+  #root .bc-service-action { font-size: 14px; }
+  #root .bc-package-price { line-height: 1.2; }
+  #root .bc-package-label { font-size: 14px; }
+  #root .bc-photo-expand { width: 44px; height: 44px; }
+  #root .bc-photo-overlay > span:first-child { display: none; }
+  #root .bc-gallery-toolbar { min-width: 0; }
+  #root .bc-viewer-controls button { min-width: 48px; min-height: 48px; }
+  #root .bc-lightbox .bc-viewer-close { min-width: 44px; min-height: 44px; }
+
+  /* Learning, login, and account surfaces stay usable with a phone keyboard. */
+  #root .education-page .education-shell-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  #root .education-page .education-landing-actions { flex-direction: column; align-items: stretch; gap: 12px; }
+  #root .education-page .education-landing-actions > button { width: 100%; min-height: 48px; }
+  #root .education-page .education-course-title { font-size: 20px; }
+  #root .education-page .education-category-row { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  #root .education-page .education-category-chip { flex: 0 0 auto; white-space: nowrap; }
+  #root .education-page .education-modal-backdrop {
+    align-items: end;
+    padding: 0;
+    overscroll-behavior: contain;
+  }
+  #root .education-page :is(.education-auth-modal, .education-profile-modal) {
+    width: 100%;
+    max-width: 640px;
+    max-height: calc(100dvh - 16px);
+    margin: 0 auto;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 20px;
+  }
+  #root .education-page .education-auth-header { gap: 12px; }
+  #root .education-page .education-modal-close { flex-shrink: 0; min-width: 60px; }
+  #root .education-page :is(.education-auth-switch, .education-auth-form) button { min-height: 48px; }
+
+  /* Replace desktop composition with clear touch-sized creative controls. */
+  #root .ai-hero { min-height: auto; padding-top: 40px; }
+  #root .ai-capability-console { min-height: 0; }
+  #root .ai-capability-list { display: flex; flex-direction: row; overflow-x: auto; border-bottom: 1px solid var(--ai-line); }
+  #root .ai-capability-list button { flex: 0 0 auto; min-height: 52px; padding: 12px 16px; gap: 8px; }
+  #root .ai-capability-list button > span { display: none; }
+  #root .ai-capability-list button b { font-size: 14px; white-space: nowrap; }
+  #root .ai-stage-track { overflow-x: auto; display: flex; flex-direction: row; padding: 8px; gap: 8px; }
+  #root .ai-stage-track button { min-width: 100px; flex: 0 0 auto; }
+  #root .ai-stage-track button b { font-size: 14px; }
+  #root .ai-orbit-node { min-height: 44px; padding-inline: 12px; font-size: 12px; }
+  #root :is(.ai-hero-actions a, .ai-contact > a) { min-height: 48px; font-size: 14px; }
+
+  /* Phone feedback comes from colour; content never moves under a finger. */
+  #root :is(button, a, summary):hover { translate: none; rotate: none; scale: none; }
+  #root :is(.service-btn, .sx-button, .bc-button, .ai-hero-actions a, .ai-contact > a,
+    .education-primary-button, .education-secondary-button, .education-pill-button):hover { transform: none; }
+}
+
+@media (max-width: 600px) {
+  #root :is(.services-grid, .sx-offer-grid, .bc-services-grid, .bc-packages-grid) { grid-template-columns: minmax(0, 1fr); }
+  #root .services-shell { width: calc(100% - 32px); }
+  #root .bc-service-tile { min-height: auto; padding: 22px; }
+  #root .bc-package-card { padding: 24px; }
+  #root :is(.bc-package-features, .bc-form-row, .sx-form-row) { grid-template-columns: minmax(0, 1fr); }
+  #root :is(.bc-package-card h3, .sx-offer-card h3) { font-size: 22px; }
+  #root :is(.sx-hero-actions, .bc-hero-actions) { flex-direction: column; align-items: stretch; }
+  #root :is(.sx-hero-actions > a, .bc-hero-actions > a) { display: flex; justify-content: center; min-height: 48px; }
+  #root .bc-gallery-toolbar { display: grid; gap: 16px; }
+  #root .bc-session-select { width: 100%; font-size: 14px; }
+  #root .bc-session-select select { flex: 1; }
+}

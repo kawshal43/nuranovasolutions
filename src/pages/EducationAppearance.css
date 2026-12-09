@@ -1,0 +1,773 @@
+.education-page.service-experience {
+  --education-width: min(1240px, calc(100% - 96px));
+  padding-block: 28px 90px;
+  color: var(--sx-ink);
+}
+.education-page.service-experience .education-page-blobs {
+  display: none;
+}
+.education-page.service-experience :is(h1, h2, h3, h4) {
+  color: var(--sx-ink);
+}
+.education-page.service-experience
+  :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 5px;
+}
+.education-page.service-experience .education-shell-bar {
+  margin-bottom: 36px;
+}
+.education-back-link {
+  display: block;
+  color: var(--sx-muted);
+  font-size: 11px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.education-page.service-experience .education-shell-bar h1 {
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+.education-page.service-experience .education-overline {
+  color: var(--sx-accent);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+}
+.education-page.service-experience .education-landing-hero {
+  grid-template-columns: 1.15fr 1fr;
+  gap: 70px;
+  min-height: 440px;
+  padding-block: 10px 32px;
+}
+.education-page.service-experience .education-landing-copy {
+  gap: 23px;
+  max-width: 640px;
+}
+.education-page.service-experience .education-landing-copy h2 {
+  font-size: clamp(45px, 5.5vw, 75px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  font-weight: 800;
+  margin: 0;
+  text-wrap: balance;
+}
+.education-page.service-experience .education-landing-copy h2 > span {
+  color: var(--sx-violet);
+  background: linear-gradient(110deg, #3565dd, #8a4fbc);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.education-page.service-experience .education-landing-copy > p {
+  max-width: 460px;
+  color: var(--sx-muted);
+  font-size: 15px;
+  line-height: 1.85;
+}
+.education-page.service-experience .education-landing-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 13px;
+}
+.education-page.service-experience .education-landing-actions > button {
+  width: auto;
+}
+.education-page.service-experience
+  :is(
+    .education-primary-button,
+    .education-secondary-button,
+    .education-pill-button
+  ) {
+  min-height: 51px;
+  border-radius: 14px;
+  min-width: 0;
+  padding: 12px 22px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.education-page.service-experience .education-primary-button {
+  color: #fff;
+  border: 1px solid transparent;
+  background: linear-gradient(110deg, #345ee5, #7252c8);
+  box-shadow: 0 9px 24px -8px #4964c790;
+}
+.education-page.service-experience .education-primary-button > span {
+  margin-left: 18px;
+}
+.education-page.service-experience
+  :is(.education-secondary-button, .education-pill-button) {
+  color: var(--sx-ink);
+  border: 1px solid var(--sx-line);
+  background: var(--sx-card);
+  box-shadow: 0 4px 12px -8px #33447750;
+}
+.education-page.service-experience
+  .education-landing-actions
+  .education-pill-button {
+  color: var(--sx-accent);
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  padding-inline: 10px;
+}
+.education-page.service-experience .education-hero-illustration {
+  min-height: 380px;
+  width: 100%;
+}
+.education-page.service-experience .education-hero-core {
+  width: 83%;
+  height: 330px;
+  padding: 20px;
+  border: 1px solid #fff9;
+  border-radius: 32px;
+  background: var(--sx-card);
+  box-shadow: var(--sx-shadow);
+  transform: rotate(-4deg);
+}
+.education-page.service-experience .education-hero-core img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.education-page.service-experience .education-hero-tile {
+  width: auto;
+  height: auto;
+  min-height: 55px;
+  min-width: 70px;
+  padding: 15px 23px;
+  border: 1px solid var(--sx-line);
+  border-radius: 17px;
+  background: var(--sx-card);
+  box-shadow: var(--sx-shadow);
+  color: var(--sx-accent);
+  font-size: 17px;
+  font-weight: 750;
+}
+.education-page.service-experience .education-hero-tile-top {
+  top: 0;
+  left: 13%;
+  transform: rotate(-8deg);
+}
+.education-page.service-experience .education-hero-tile-left {
+  top: 55%;
+  left: -3%;
+  transform: rotate(6deg);
+}
+.education-page.service-experience .education-hero-tile-right {
+  right: -1%;
+  bottom: 14px;
+  transform: rotate(8deg);
+}
+.education-learning-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 19px;
+  font-size: 10px;
+  color: var(--sx-muted);
+}
+.education-learning-tags > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.education-learning-tags > span::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: var(--sx-violet);
+  border-radius: 50%;
+}
+.education-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 21px;
+  padding-bottom: 20px;
+}
+.education-feature-grid article {
+  padding: 27px;
+  border: 1px solid #fff9;
+  border-radius: 25px;
+  background: var(--sx-card);
+  box-shadow: var(--sx-shadow);
+}
+.education-feature-grid article > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  background: var(--sx-soft);
+  color: var(--sx-accent);
+  border: 1px solid var(--sx-line);
+  border-radius: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 23px;
+}
+.education-feature-grid h3 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  margin: 0 0 12px;
+}
+.education-feature-grid p {
+  color: var(--sx-muted);
+  font-size: 12px;
+  line-height: 1.85;
+  margin: 0;
+}
+.education-page.service-experience .education-courses-section {
+  padding-top: 30px;
+  border-top: 1px solid var(--sx-line);
+  scroll-margin-top: 100px;
+}
+.education-page.service-experience .education-courses-section h2 {
+  font-size: 43px;
+  letter-spacing: -0.045em;
+}
+.education-page.service-experience .education-toolbar {
+  grid-template-columns: minmax(210px, 360px) 1fr;
+  align-items: end;
+  gap: 25px;
+  margin-block: 28px;
+}
+.education-page.service-experience .education-search-field {
+  width: 100%;
+  max-width: none;
+}
+.education-page.service-experience .education-search-field span {
+  color: var(--sx-muted);
+  font-size: 11px;
+}
+.education-page.service-experience .education-category-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.education-page.service-experience .education-category-chip {
+  min-height: 43px;
+  padding: 10px 17px;
+  color: var(--sx-muted);
+  border-radius: 12px;
+  background: var(--sx-card);
+  border: 1px solid var(--sx-line);
+  font-size: 12px;
+}
+.education-page.service-experience
+  .education-category-chip[data-active="true"] {
+  background: var(--sx-soft);
+  color: var(--sx-accent);
+  border-color: #8d7bd380;
+}
+.education-page.service-experience .education-course-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.education-page.service-experience .education-course-list-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 23px;
+  padding: 28px;
+  border: 1px solid #fff9;
+  border-radius: 26px;
+  background: var(--sx-card);
+  box-shadow: var(--sx-shadow);
+  color: var(--sx-ink);
+}
+.education-page.service-experience .education-course-list-copy {
+  width: 100%;
+  min-width: 0;
+  gap: 16px;
+}
+.education-page.service-experience .education-course-mark {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: var(--sx-soft);
+  box-shadow: none;
+  border: 1px solid var(--sx-line);
+}
+.education-page.service-experience .education-course-mark span {
+  color: var(--sx-accent);
+  font-size: 21px;
+}
+.education-page.service-experience .education-course-list-copy h3 {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.education-page.service-experience .education-course-list-head {
+  gap: 12px;
+  align-items: flex-start;
+}
+.education-page.service-experience .education-course-list-head > span {
+  font-size: 10px;
+  padding: 5px 9px;
+  color: var(--sx-accent);
+  background: var(--sx-soft);
+  border: 1px solid var(--sx-line);
+  border-radius: 8px;
+}
+.education-page.service-experience .education-course-list-copy p {
+  color: var(--sx-muted);
+  font-size: 13px;
+  line-height: 1.85;
+}
+.education-page.service-experience .education-course-meta {
+  border-top: 1px solid var(--sx-line);
+  padding-top: 17px;
+  margin-top: 4px;
+}
+.education-page.service-experience .education-course-meta :is(span, strong) {
+  color: var(--sx-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.education-page.service-experience
+  :is(
+    .education-profile-card,
+    .education-dashboard-band,
+    .education-admin-card,
+    .education-player-card,
+    .education-player-sidebar,
+    .education-empty-state,
+    .education-auth-modal,
+    .education-detail-hero-card
+  ) {
+  border: 1px solid var(--sx-line);
+  background: var(--sx-card);
+  box-shadow: var(--sx-shadow);
+  color: var(--sx-ink);
+  border-radius: 26px;
+}
+.education-page.service-experience
+  :is(
+    .education-dashboard-copy,
+    .education-empty-state,
+    .education-auth-header,
+    .education-player-sidebar,
+    .education-detail-hero-card,
+    .education-profile-head
+  )
+  p {
+  color: var(--sx-muted);
+}
+.education-page.service-experience .education-empty-state {
+  padding: 38px;
+}
+.education-page.service-experience .education-empty-state h3 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+.education-page.service-experience .education-empty-state p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.education-course-retry {
+  position: relative;
+}
+.education-course-retry > .education-primary-button {
+  position: relative;
+  margin: -15px 0 0 38px;
+}
+.education-page.service-experience
+  :is(
+    .education-search-field input,
+    .education-auth-form input,
+    .education-profile-form input,
+    .education-profile-form textarea,
+    .education-admin-form input,
+    .education-admin-form textarea,
+    .education-admin-form select
+  ) {
+  min-width: 0;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--sx-line);
+  border-radius: 11px;
+  background: #f8f9ff;
+  color: var(--sx-ink);
+  font-size: 14px;
+  padding: 12px;
+  box-shadow: none;
+}
+.education-page.service-experience input::placeholder {
+  color: #777f96;
+  opacity: 1;
+}
+.education-page.service-experience .education-modal-backdrop {
+  z-index: 4000;
+  background: #0a112d99;
+  padding: 24px;
+  overflow-y: auto;
+}
+.education-page.service-experience:has(.education-modal-backdrop) {
+  z-index: 2500;
+}
+.education-page.service-experience .education-auth-modal {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 30px;
+}
+.education-page.service-experience .education-auth-header h2 {
+  font-size: 35px;
+}
+.education-page.service-experience .education-auth-header p {
+  font-size: 13px;
+}
+.education-page.service-experience .education-auth-header {
+  position: relative;
+  display: block;
+}
+.education-page.service-experience .education-auth-header .education-overline {
+  padding-right: 65px;
+}
+.education-page.service-experience .education-modal-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid var(--sx-line);
+  border-radius: 10px;
+  color: var(--sx-accent);
+  background: var(--sx-soft);
+  font-size: 11px;
+}
+.education-page.service-experience .education-auth-form label > span {
+  color: var(--sx-ink);
+  font-size: 12px;
+}
+.education-page.service-experience .education-auth-switch {
+  justify-content: flex-start;
+  background: var(--sx-soft);
+  border: 1px solid var(--sx-line);
+  padding: 4px;
+  border-radius: 13px;
+  gap: 4px;
+}
+.education-page.service-experience .education-auth-switch button {
+  flex: 1;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sx-muted);
+  font-size: 12px;
+  min-height: 42px;
+}
+.education-page.service-experience .education-auth-switch button.is-active {
+  background: var(--sx-card);
+  color: var(--sx-ink);
+  border-color: var(--sx-line);
+}
+.education-page.service-experience .education-password-field input {
+  padding-right: 53px;
+}
+.education-page.service-experience .education-password-toggle {
+  color: var(--sx-muted);
+}
+.education-page.service-experience
+  .education-auth-header
+  .education-pill-button {
+  padding: 10px 16px;
+  font-size: 11px;
+  min-height: 44px;
+}
+.education-page.service-experience
+  .education-auth-form
+  .education-primary-button {
+  margin-top: 8px;
+}
+.education-page.service-experience .education-role-pill {
+  color: var(--sx-accent);
+  background: var(--sx-soft);
+  border-color: var(--sx-line);
+}
+.education-page.service-experience
+  :is(
+    .education-admin-list-item,
+    .education-admin-table-row,
+    .education-profile-panel,
+    .education-profile-sidebar,
+    .education-dashboard-stat
+  ) {
+  color: var(--sx-ink);
+  background: var(--sx-soft);
+  border-color: var(--sx-line);
+}
+.education-page.service-experience
+  :is(
+    .education-admin-list-item,
+    .education-profile-meta,
+    .education-dashboard-stat
+  )
+  :is(span, strong) {
+  color: var(--sx-ink);
+}
+[data-theme="dark"]
+  .education-page.service-experience
+  .education-landing-copy
+  h2
+  > span {
+  background-image: linear-gradient(100deg, #a4baff, #d5b0ec);
+}
+[data-theme="dark"]
+  .education-page.service-experience
+  :is(
+    .education-hero-core,
+    .education-feature-grid article,
+    .education-course-list-card
+  ) {
+  border-color: var(--sx-line);
+}
+[data-theme="dark"]
+  .education-page.service-experience
+  .education-hero-core
+  img {
+  mix-blend-mode: normal;
+}
+[data-theme="dark"]
+  .education-page.service-experience
+  :is(
+    .education-search-field input,
+    .education-auth-form input,
+    .education-profile-form input,
+    .education-profile-form textarea,
+    .education-admin-form input,
+    .education-admin-form textarea,
+    .education-admin-form select
+  ) {
+  background: #121d32;
+}
+[data-theme="dark"] .education-page.service-experience input::placeholder {
+  color: #9ba9c3;
+}
+[data-theme="dark"] .education-page.service-experience .education-inline-error {
+  color: #ffb8c5;
+}
+@media (min-width: 1700px) {
+  .education-page.service-experience {
+    --education-width: min(1380px, calc(100% - 160px));
+  }
+}
+@media (max-width: 1100px) {
+  .education-page.service-experience {
+    --education-width: calc(100% - 64px);
+  }
+  .education-page.service-experience .education-landing-hero {
+    gap: 35px;
+  }
+  .education-page.service-experience .education-hero-core {
+    height: 290px;
+  }
+  .education-feature-grid article {
+    padding: 23px;
+  }
+  .education-feature-grid h3 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .education-page.service-experience .education-landing-hero {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+  .education-page.service-experience .education-landing-copy h2 {
+    font-size: clamp(47px, 7.9vw, 66px);
+  }
+  .education-page.service-experience .education-hero-illustration {
+    width: min(90%, 440px);
+    min-height: 340px;
+    justify-self: center;
+  }
+  .education-page.service-experience .education-hero-core {
+    height: 300px;
+  }
+  .education-page.service-experience .education-hero-tile-top {
+    left: 7%;
+  }
+  .education-page.service-experience .education-hero-tile-right {
+    right: 0;
+  }
+  .education-feature-grid {
+    gap: 15px;
+  }
+  .education-page.service-experience .education-toolbar {
+    grid-template-columns: 1fr;
+  }
+  .education-page.service-experience .education-course-list {
+    gap: 17px;
+  }
+  .education-page.service-experience .education-course-list-card {
+    padding: 24px;
+  }
+  .education-page.service-experience .education-course-list-copy h3 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 480px) {
+  .education-page.service-experience {
+    --education-width: calc(100% - 36px);
+    padding-block: 24px 65px;
+  }
+  .education-page.service-experience .education-shell-bar {
+    margin-bottom: 32px;
+  }
+  .education-page.service-experience .education-shell-bar h1 {
+    font-size: 11px;
+  }
+  .education-back-link {
+    font-size: 10px;
+  }
+  .education-page.service-experience .education-landing-copy {
+    gap: 21px;
+  }
+  .education-page.service-experience .education-overline {
+    font-size: 8px;
+  }
+  .education-page.service-experience .education-landing-copy h2 {
+    font-size: clamp(39px, 11.2vw, 53px);
+  }
+  .education-page.service-experience .education-landing-copy > p {
+    font-size: 13px;
+  }
+  .education-page.service-experience
+    :is(
+      .education-primary-button,
+      .education-secondary-button,
+      .education-pill-button
+    ) {
+    font-size: 12px;
+    padding: 12px 18px;
+  }
+  .education-page.service-experience .education-landing-actions {
+    gap: 10px;
+  }
+  .education-page.service-experience
+    .education-landing-actions
+    .education-pill-button {
+    padding-inline: 7px;
+  }
+  .education-learning-tags {
+    font-size: 9px;
+    gap: 17px;
+  }
+  .education-page.service-experience .education-hero-illustration {
+    min-height: 290px;
+  }
+  .education-page.service-experience .education-hero-core {
+    height: 260px;
+    border-radius: 25px;
+    width: 87%;
+  }
+  .education-page.service-experience .education-hero-tile {
+    min-width: 55px;
+    min-height: 45px;
+    font-size: 14px;
+    padding: 12px 16px;
+    border-radius: 13px;
+  }
+  .education-feature-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+  .education-feature-grid article {
+    padding: 25px;
+  }
+  .education-feature-grid h3 {
+    font-size: 20px;
+  }
+  .education-feature-grid p {
+    font-size: 13px;
+  }
+  .education-page.service-experience .education-list-view {
+    gap: 32px;
+  }
+  .education-page.service-experience .education-courses-section h2 {
+    font-size: 34px;
+  }
+  .education-page.service-experience .education-course-list {
+    grid-template-columns: 1fr;
+  }
+  .education-page.service-experience .education-empty-state {
+    padding: 27px;
+  }
+  .education-page.service-experience .education-empty-state h3 {
+    font-size: 20px;
+  }
+  .education-course-retry > .education-primary-button {
+    margin-left: 27px;
+  }
+  .education-page.service-experience .education-modal-backdrop {
+    padding: 13px;
+  }
+  .education-page.service-experience .education-auth-modal {
+    padding: 24px 20px;
+    border-radius: 23px;
+    max-height: calc(100dvh - 26px);
+  }
+  .education-page.service-experience .education-auth-header h2 {
+    font-size: 29px;
+  }
+  .education-page.service-experience
+    :is(
+      .education-search-field input,
+      .education-auth-form input,
+      .education-profile-form input,
+      .education-profile-form textarea,
+      .education-admin-form input,
+      .education-admin-form textarea,
+      .education-admin-form select
+    ) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .education-page.service-experience *,
+  .education-page.service-experience *::before,
+  .education-page.service-experience *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Account surfaces inherit the same palette as the learning page. */
+.education-page.service-experience .education-profile-modal,
+.education-page.service-experience .education-delete-confirm {
+  background: var(--sx-card);
+  color: var(--sx-ink);
+  border: 1px solid var(--sx-line);
+  box-shadow: var(--sx-shadow);
+}
+.education-page.service-experience .education-profile-sidebar-nav {
+  border-color: var(--sx-line);
+}
+.education-page.service-experience :is(.education-profile-sidebar-label, .education-profile-form label > span, .education-profile-avatar) {
+  color: var(--sx-ink);
+}
+.education-page.service-experience .education-profile-avatar-large,
+.education-page.service-experience .education-profile-avatar-large span {
+  color: var(--sx-accent);
+}
+.education-page.service-experience :is(.education-profile-tab, .education-profile-photo-copy small, .education-password-inline, .education-delete-panel p, .education-delete-list, .education-delete-confirm p) {
+  color: var(--sx-muted);
+}
+.education-page.service-experience .education-profile-tab.is-active {
+  color: var(--sx-accent);
+}
+.education-page.service-experience .education-profile-modal-close {
+  width: 40px;
+  height: 40px;
+  color: var(--sx-accent);
+  background: var(--sx-soft);
+  border-radius: 10px;
+  font-size: 21px;
+}
+.education-page.service-experience .education-delete-confirm-backdrop {
+  background: #0a112d99;
+}

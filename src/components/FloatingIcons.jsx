@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./FloatingIcons.css";
+import useLiteMotion from "../hooks/useLiteMotion";
+import ResponsiveImage from "./ResponsiveImage";
 
-import a from "../assets/a.png";
-import b from "../assets/b.png";
-import c from "../assets/c.png";
-import f from "../assets/f.png";
-import g from "../assets/g.png";
-import h from "../assets/h.png";
-import i from "../assets/i.png";
+const a = "/src-assets/a.png";
+const b = "/src-assets/b.png";
+const c = "/src-assets/c.png";
+const f = "/src-assets/f.png";
+const g = "/src-assets/g.png";
+const h = "/src-assets/h.png";
+const i = "/src-assets/i.png";
 
 const ambientIconList = [b, c, f, g, h, i];
 const random = (min, max) => Math.random() * (max - min) + min;
@@ -183,6 +185,7 @@ const defaultAmbientConfig = {
 };
 
 export default function FloatingIcons({ variant = "ambient", config = null }) {
+  const liteMotion = useLiteMotion();
   const containerRef = useRef(null);
   const [ambientIcons, setAmbientIcons] = useState([]);
   const ambientConfig = useMemo(
@@ -191,7 +194,7 @@ export default function FloatingIcons({ variant = "ambient", config = null }) {
   );
 
   useEffect(() => {
-    if (variant !== "ambient") {
+    if (variant !== "ambient" || liteMotion) {
       return undefined;
     }
 
@@ -276,7 +279,9 @@ export default function FloatingIcons({ variant = "ambient", config = null }) {
       observer.disconnect();
       window.removeEventListener("resize", buildIcons);
     };
-  }, [ambientConfig, variant]);
+  }, [ambientConfig, variant, liteMotion]);
+
+  if (liteMotion) return null;
 
   if (variant === "home") {
     return (
@@ -289,7 +294,7 @@ export default function FloatingIcons({ variant = "ambient", config = null }) {
           >
             <div className="floating-sway">
               <div className="floating-orbit">
-                <img src={item.src} className="floating-depth" alt="" />
+                <ResponsiveImage src={item.src} sizes="200px" className="floating-depth" alt="" />
               </div>
             </div>
           </div>
@@ -331,8 +336,9 @@ export default function FloatingIcons({ variant = "ambient", config = null }) {
                 animationDirection: item.dirY,
               }}
             >
-              <img
+              <ResponsiveImage
                 src={item.src}
+                sizes="160px"
                 className="ambient-depth"
                 alt=""
                 style={{

@@ -1,0 +1,124 @@
+[
+  {
+    "route": "/",
+    "overflow": 0,
+    "smallText": [
+      {
+        "class": "c-note",
+        "size": "13px",
+        "text": "We'll get back to you soon."
+      },
+      {
+        "class": "c-comment-helper",
+        "size": "13px",
+        "text": "Be respectful, insightful and const"
+      }
+    ],
+    "smallControls": []
+  },
+  {
+    "route": "/services/software-development-web-solutions",
+    "overflow": 0,
+    "smallText": [
+      {
+        "class": "sx-eyebrow",
+        "size": "12px",
+        "text": "Software & Web Solutions"
+      },
+      {
+        "class": "sx-art-overline",
+        "size": "8px",
+        "text": "Built around your business"
+      },
+      {
+        "class": "",
+        "size": "9px",
+        "text": "Design, development & the details b"
+      },
+      {
+        "class": "sx-scope-note",
+        "size": "11px",
+        "text": "Final deliverables are agreed in yo"
+      },
+      {
+        "class": "sx-enquiry-note",
+        "size": "11px",
+        "text": "Share what you know so far. We’ll c"
+      }
+    ],
+    "smallControls": []
+  },
+  {
+    "route": "/services/design-creative-media",
+    "overflow": 0,
+    "smallText": [
+      {
+        "class": "sx-art-overline",
+        "size": "8px",
+        "text": "A consistent creative direction"
+      },
+      {
+        "class": "",
+        "size": "9px",
+        "text": "Colour, character & a consistent po"
+      },
+      {
+        "class": "sx-eyebrow",
+        "size": "12px",
+        "text": "Find your starting point"
+      },
+      {
+        "class": "sx-scope-note",
+        "size": "11px",
+        "text": "Final deliverables are agreed in yo"
+      },
+      {
+        "class": "sx-enquiry-note",
+        "size": "11px",
+        "text": "Share what you know so far. We’ll c"
+      }
+    ],
+    "smallControls": []
+  },
+  {
+    "route": "/services/photography-services",
+    "overflow": 0,
+    "smallText": [
+      {
+        "class": "",
+        "size": "7px",
+        "text": "Bloom Capture stories"
+      },
+      {
+        "class": "bc-eyebrow",
+        "size": "12px",
+        "text": "One place. Every chapter."
+      }
+    ],
+    "smallControls": []
+  },
+  {
+    "route": "/services/video-production-editing",
+    "overflow": 0,
+    "smallText": [
+      {
+        "class": "",
+        "size": "13px",
+        "text": "Creative capabilities / 04"
+      }
+    ],
+    "smallControls": []
+  },
+  {
+    "route": "/services/education-tutorials",
+    "overflow": 0,
+    "smallText": [
+      {
+        "class": "education-overline",
+        "size": "12px",
+        "text": "A little learning. A new possibilit"
+      }
+    ],
+    "smallControls": []
+  }
+]

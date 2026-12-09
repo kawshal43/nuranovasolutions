@@ -8,6 +8,9 @@
 
 .floating-icons-container--ambient {
     inset: 0;
+    /* Fade before a section edge can crop a drifting or blurred icon. */
+    mask-image: linear-gradient(to bottom, transparent, #000 140px, #000 calc(100% - 140px), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 140px, #000 calc(100% - 140px), transparent);
 }
 
 .floating-icons-container--hero {

@@ -66,6 +66,7 @@ export default function YouTubeCustomPlayer({ videoId, title, watermark }) {
   const playerHostRef = useRef(null);
   const playerRef = useRef(null);
   const syncIntervalRef = useRef(null);
+  const [prevVideoId, setPrevVideoId] = useState(videoId);
   const [isReady, setIsReady] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -77,9 +78,8 @@ export default function YouTubeCustomPlayer({ videoId, title, watermark }) {
   const [availableRates, setAvailableRates] = useState([1]);
   const [errorMessage, setErrorMessage] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-
+  if (prevVideoId !== videoId) {
+    setPrevVideoId(videoId);
     setIsReady(false);
     setIsLoading(true);
     setIsPlaying(false);
@@ -90,6 +90,10 @@ export default function YouTubeCustomPlayer({ videoId, title, watermark }) {
     setPlaybackRate(1);
     setAvailableRates([1]);
     setErrorMessage("");
+  }
+
+  useEffect(() => {
+    let cancelled = false;
 
     async function setupPlayer() {
       try {
