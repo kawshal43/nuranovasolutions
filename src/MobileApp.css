@@ -4,10 +4,10 @@
 @media (max-width: 1023px) {
   html { -webkit-text-size-adjust: 100%; }
   body { overscroll-behavior-y: none; }
-  #root { --mobile-header-height: 64px; }
+  #root { --mobile-header-height: 64px; height: auto; }
+  #root:has(.navbar[data-scroll-hidden="true"]) { --mobile-header-height: 0px; }
 
-  /* Persistent app chrome and a clear route back to the service catalogue. */
-  .navbar[data-scroll-hidden="true"] { transform: translate3d(-50%, 0, 0); pointer-events: auto; }
+  /* The header follows scroll direction; bottom navigation stays available. */
   .navbar[data-service="true"] .brand { display: none; }
   #root .navbar .navbar-glass { background: var(--app-bg); }
   .mobile-page-context { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -18,35 +18,11 @@
   .mobile-bottom-nav a { touch-action: manipulation; }
   .mobile-bottom-nav a:active { background: color-mix(in srgb, var(--primary) 16%, transparent); }
 
-  /* Keep the contact illustration beside the title instead of below the copy. */
-  #root .c-hero-grid {
-    --contact-title-art-size: clamp(96px, 28vw, 156px);
-    position: relative;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  #root .c-hero-left .c-title {
-    display: flex;
-    align-items: center;
-    min-height: calc(var(--contact-title-art-size) * .7143);
-    padding-right: calc(var(--contact-title-art-size) + 12px);
-    font-size: clamp(30px, 8.5vw, 42px);
-    white-space: nowrap;
-  }
-  #root .c-hero-right {
-    position: absolute;
-    top: 0;
-    right: 18px;
-    width: var(--contact-title-art-size);
-    justify-content: center;
-    pointer-events: none;
-  }
-  #root .c-hero-illu { width: 100%; transform: none; will-change: auto; }
-
   /* Four compact section links stay visible without a horizontal scrollbar. */
   #root :is(.sx-jumpnav, .bc-jumpnav) {
     position: sticky;
     top: var(--mobile-header-height);
+    transition: top 280ms cubic-bezier(.22, .8, .25, 1);
     z-index: 100;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

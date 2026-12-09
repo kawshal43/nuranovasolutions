@@ -7,6 +7,7 @@ const CONTACT_PHONE_HREF = "+94782940117";
 const CONTACT_WHATSAPP_HREF = "https://wa.me/94782940117";
 const CONTACT_LOCATION_HREF = "https://www.google.com/maps/search/?api=1&query=Colombo%2C%20Sri%20Lanka";
 const CONTACT_LOCATION = "Colombo, Sri Lanka";
+const STATIC_HERO_QUERY = "(max-width: 1023px), (prefers-reduced-motion: reduce)";
 
 function ContactHeroIllustration() {
     return (
@@ -159,6 +160,9 @@ export default function Contact() {
     const [typedHeroButton, setTypedHeroButton] = useState("");
     const [isHeroButtonVisible, setIsHeroButtonVisible] = useState(false);
     const [shouldStartHeroTyping, setShouldStartHeroTyping] = useState(false);
+    const [staticHero, setStaticHero] = useState(() =>
+        typeof window === "undefined" || window.matchMedia(STATIC_HERO_QUERY).matches
+    );
     const likeTimersRef = useRef(new Map());
     const heroTypingHostRef = useRef(null);
 
@@ -275,7 +279,14 @@ export default function Contact() {
     }, []);
 
     useEffect(() => {
-        if (shouldStartHeroTyping) {
+        const query = window.matchMedia(STATIC_HERO_QUERY);
+        const update = () => setStaticHero(query.matches);
+        query.addEventListener("change", update);
+        return () => query.removeEventListener("change", update);
+    }, []);
+
+    useEffect(() => {
+        if (staticHero || shouldStartHeroTyping) {
             return undefined;
         }
 
@@ -301,10 +312,10 @@ export default function Contact() {
         observer.observe(node);
 
         return () => observer.disconnect();
-    }, [shouldStartHeroTyping]);
+    }, [shouldStartHeroTyping, staticHero]);
 
     useEffect(() => {
-        if (!shouldStartHeroTyping) {
+        if (staticHero || !shouldStartHeroTyping) {
             return undefined;
         }
 
@@ -358,7 +369,7 @@ export default function Contact() {
             cancelled = true;
             timers.forEach((timer) => window.clearTimeout(timer));
         };
-    }, [shouldStartHeroTyping]);
+    }, [shouldStartHeroTyping, staticHero]);
 
     return (
         <main className="contact-page landing-panel landing-contact-panel" id="contact">
@@ -369,16 +380,20 @@ export default function Contact() {
 
             {/* HERO */}
             <section className="c-hero">
-                <div className="c-container c-hero-grid">
-                    <div className="c-hero-left" ref={heroTypingHostRef}>
-                        <h1 className="c-title c-title-typed">{typedHeroTitle}</h1>
+                <div className="c-container c-hero-grid" ref={heroTypingHostRef}>
+                    <div className="c-hero-left">
+                        <h1 className="c-title c-title-typed">{staticHero ? heroTitleText : typedHeroTitle}</h1>
                         <p className="c-subtitle c-subtitle-typed">
-                            <span className="c-typed-line">{typedHeroLineOne}</span>
-                            <span className="c-typed-line">{typedHeroLineTwo}</span>
+                            {staticHero ? `${heroSubtitleLineOne} ${heroSubtitleLineTwo}` : (
+                                <>
+                                    <span className="c-typed-line">{typedHeroLineOne}</span>
+                                    <span className="c-typed-line">{typedHeroLineTwo}</span>
+                                </>
+                            )}
                         </p>
 
-                        <a className={`c-btn c-btn-typed ${isHeroButtonVisible ? "is-visible" : ""}`} href="#get-in-touch">
-                            <span className="c-btn-typed-label">{typedHeroButton}</span>
+                        <a className={`c-btn c-btn-typed ${staticHero || isHeroButtonVisible ? "is-visible" : ""}`} href="#get-in-touch">
+                            <span className="c-btn-typed-label">{staticHero ? heroButtonText : typedHeroButton}</span>
                         </a>
                     </div>
 
@@ -459,39 +474,57 @@ export default function Contact() {
 
                             <form className="c-form" onSubmit={onSubmit}>
                                 <div className="c-two">
-                                    <input
-                                        name="name"
-                                        value={form.name}
-                                        onChange={onChange}
-                                        placeholder="Name"
-                                        required
-                                    />
-                                    <input
-                                        name="email"
-                                        value={form.email}
-                                        onChange={onChange}
-                                        placeholder="Email"
-                                        type="email"
-                                        required
-                                    />
+                                    <label className="c-field" htmlFor="contact-name">
+                                        <span>Name</span>
+                                        <input
+                                            autoComplete="name"
+                                            id="contact-name"
+                                            name="name"
+                                            value={form.name}
+                                            onChange={onChange}
+                                            placeholder="Your name"
+                                            required
+                                        />
+                                    </label>
+                                    <label className="c-field" htmlFor="contact-email">
+                                        <span>Email</span>
+                                        <input
+                                            autoComplete="email"
+                                            id="contact-email"
+                                            name="email"
+                                            value={form.email}
+                                            onChange={onChange}
+                                            placeholder="you@example.com"
+                                            type="email"
+                                            required
+                                        />
+                                    </label>
                                 </div>
 
-                                <input
-                                    name="subject"
-                                    value={form.subject}
-                                    onChange={onChange}
-                                    placeholder="Subject"
-                                    required
-                                />
+                                <label className="c-field" htmlFor="contact-subject">
+                                    <span>Subject</span>
+                                    <input
+                                        id="contact-subject"
+                                        name="subject"
+                                        value={form.subject}
+                                        onChange={onChange}
+                                        placeholder="How can we help?"
+                                        required
+                                    />
+                                </label>
 
-                                <textarea
-                                    name="message"
-                                    value={form.message}
-                                    onChange={onChange}
-                                    placeholder="Your message..."
-                                    rows="6"
-                                    required
-                                />
+                                <label className="c-field" htmlFor="contact-message">
+                                    <span>Message</span>
+                                    <textarea
+                                        id="contact-message"
+                                        name="message"
+                                        value={form.message}
+                                        onChange={onChange}
+                                        placeholder="Your message..."
+                                        rows="6"
+                                        required
+                                    />
+                                </label>
 
                                 <button className="c-send" type="submit">
                                     Send Message
@@ -577,6 +610,7 @@ export default function Contact() {
                                                     <div className="c-reply-compose-main">
                                                         <div className="c-reply-input-wrap">
                                                             <input
+                                                                aria-label={`Reply to ${comment.author}`}
                                                                 className="c-reply-input"
                                                                 onChange={(e) => updateReplyDraft(comment.id, e.target.value)}
                                                                 placeholder={`Reply to ${comment.author}...`}
@@ -602,6 +636,7 @@ export default function Contact() {
                                 <div className="c-comment-compose-main">
                                     <div className="c-comment-input-wrap">
                                         <input
+                                            aria-label="Your comment"
                                             className="c-comment-input"
                                             onChange={(e) => setNewComment(e.target.value)}
                                             placeholder="Write your comment..."

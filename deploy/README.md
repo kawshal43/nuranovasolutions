@@ -18,3 +18,9 @@ Production API requests now use the site's own `/api/` address by default, forwa
 After upload, check the browser Network panel with cache disabled: the home page should not request `.glb` models, the loading overlay should be absent, phone screens should show the bottom navigation, and photographs should use `/media/*.webp`. In the photography gallery, `-large-` images should be requested only when a visitor opens the photo viewer.
 
 The source and local production build were checked here. No live VPS configuration or deployment was performed in this workspace.
+
+## Temporary account visibility
+
+Account controls and dialogs are hidden by default, including the navbar avatar/menu, profile/settings panels, and login/registration controls. The switch lives in `src/config/features.js`; disabled accounts also skip session requests, while public pages remain available.
+
+To restore accounts, set `VITE_ENABLE_ACCOUNTS=true` before the production build and publish the resulting `dist/` files. On the VPS, run `VITE_ENABLE_ACCOUNTS=true npm run build`. This flag is read at build time.
