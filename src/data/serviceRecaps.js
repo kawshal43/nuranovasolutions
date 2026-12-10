@@ -13,10 +13,10 @@ export const serviceRecaps = {
     mobileTitle: "Design & Media",
   },
   "video-production-editing": {
-    summary: "Human-directed AI films, animation, and original characters for your next idea.",
-    features: ["AI films, animation & characters", "Campaign visuals & creative workflow", "Project enquiries on WhatsApp"],
-    enquiryTarget: "ai-contact-title",
-    mobileTitle: "Digital & AI",
+    summary: "Video editing, motion graphics, and social content for modern brands.",
+    features: ["Selected video portfolio", "Motion graphics & social edits", "Clear workflow & project enquiry"],
+    enquiryTarget: "video-motion-contact",
+    mobileTitle: "Video & Motion",
   },
   "photography-services": {
     summary: "Portraits, graduation stories, and special occasions captured by Bloom Capture.",

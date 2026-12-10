@@ -24,7 +24,9 @@ async function visit(directory, prefix) {
     const metadata = await sharp(bytes).metadata();
     const isLarge = /-large\.webp$/.test(key);
     const isGallery = key.includes("/gallery/");
-    const targets = isLarge ? [960, 1600, 2000] : isGallery ? [360, 720, 1100] : [160, 480, 960];
+    const isVideoPoster = key.startsWith("/src-assets/video-posters/");
+    const targets = isVideoPoster ? [320, 480, 720, 960]
+      : isLarge ? [960, 1600, 2000] : isGallery ? [360, 720, 1100] : [160, 480, 960];
     const quality = isLarge ? 80 : 76;
     const hash = createHash("sha256").update(bytes).update(JSON.stringify({ targets, quality, version: 1 })).digest("hex").slice(0, 16);
     const stem = path.parse(item.name).name.replace(/[^a-z0-9-]/gi, "-");

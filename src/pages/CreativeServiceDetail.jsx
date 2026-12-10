@@ -1,193 +1,118 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import VideoProjectGallery from "../components/VideoProjectGallery";
+import VideoProjectPlayer from "../components/VideoProjectPlayer";
+import VideoProjectWheel from "../components/VideoProjectWheel";
+import { videoProjects } from "../data/videoMotionPortfolio";
+import { videoToolGroups } from "../data/videoStudioTools";
 import "./CreativeServiceDetail.css";
-import ResponsiveImage from "../components/ResponsiveImage";
 
 const WHATSAPP_LINK =
-  "https://wa.me/94763307535?text=Hi%20NuraNova%2C%20I%27d%20like%20to%20discuss%20a%20new%20project.";
+  "https://wa.me/94763307535?text=Hi%20NuraNova%2C%20I%27d%20like%20to%20discuss%20a%20video%20or%20motion%20graphics%20project.";
 
-const PAGE_CONTENT = {
-  "video-production-editing": {
-    kind: "ai",
-    eyebrow: "Digital direction meets AI filmmaking",
-    title: "Digital & AI Creations",
-    lead: "We turn ideas into cinematic AI films, campaign visuals, and digital stories designed to hold attention.",
-    statement: "Creativity leads. Premium AI craft brings the vision to life.",
-    services: [
-      "Premium AI films and brand stories",
-      "AI animation and motion visuals",
-      "Creative product and campaign concepts",
-      "Cinematic scenes and digital worlds",
-      "AI-powered social content",
-      "Creative direction and polished post-production",
-    ],
-    strengths: [
-      ["Creativity comes first", "We begin with the idea, emotion, and audience. AI supports the vision instead of deciding it."],
-      ["Premium AI craft", "We refine characters, scenes, movement, lighting, and final edits so the work feels considered and high quality."],
-      ["Real film thinking", "Our filmmaking experience shapes the pacing, framing, mood, and continuity behind every visual sequence."],
-    ],
-    closing: "Have a film, campaign, or visual idea in mind? Tell us the outcome you want—we will shape the creative route.",
-  },
-};
-
-const AI_CAPABILITIES = [
-  { id: "films", label: "AI Films", code: "01", title: "Cinematic AI films", text: "Brand stories and campaign films shaped with human direction, cinematic pacing, and premium AI production." },
-  { id: "animation", label: "AI Animation", code: "02", title: "Animation with personality", text: "Original motion worlds, explainers, and social visuals designed to make complex ideas instantly engaging." },
-  { id: "characters", label: "AI Characters", code: "03", title: "Characters made for your brand", text: "Distinct, copyright-conscious characters built from an original concept—not copied from celebrities, films, or existing IP." },
-  { id: "campaigns", label: "Campaigns", code: "04", title: "One idea, every screen", text: "Connected key visuals, short-form clips, product moments, and campaign assets with one consistent creative language." },
-];
-
-const AI_STAGES = [
-  { number: "01", name: "Idea", title: "Start with the human spark.", text: "We understand the audience, emotion, message, and business outcome before choosing a visual direction." },
-  { number: "02", name: "Character", title: "Create an original identity.", text: "We shape the look, personality, expressions, and visual rules that make every character feel recognisable." },
-  { number: "03", name: "Scene", title: "Build a world around it.", text: "Lighting, colour, composition, environment, and camera language turn the concept into a believable visual world." },
-  { number: "04", name: "Motion", title: "Give every frame intention.", text: "We direct movement, rhythm, transitions, and continuity so the animation feels purposeful—not randomly generated." },
-  { number: "05", name: "Final Film", title: "Finish it like a production.", text: "Editing, sound, colour, typography, and quality control bring every piece together for a polished final delivery." },
-];
-
-function NuraCharacter({ pulse, onActivate }) {
+function StudioToolkit() {
   return (
-    <button className={`nura-character ${pulse ? "is-pulsing" : ""}`} type="button" onClick={onActivate} aria-label="Activate Nura AI character">
-      <span className="nura-orbit nura-orbit-one" aria-hidden="true" />
-      <span className="nura-orbit nura-orbit-two" aria-hidden="true" />
-      <span className="nura-orbit nura-orbit-three" aria-hidden="true" />
-      <svg viewBox="0 0 420 520" role="img" aria-label="Nura, NuraNova's original abstract AI character">
-        <defs>
-          <linearGradient id="nuraBody" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#91f7ff" /><stop offset=".48" stopColor="#7567ff" /><stop offset="1" stopColor="#ff6bd6" /></linearGradient>
-          <radialGradient id="nuraFace"><stop stopColor="#24315e" /><stop offset="1" stopColor="#080b1d" /></radialGradient>
-          <filter id="nuraGlow"><feGaussianBlur stdDeviation="9" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-        </defs>
-        <path className="nura-wing nura-wing-left" d="M105 231C38 206 27 141 54 98c41 13 86 48 111 91z" fill="url(#nuraBody)" opacity=".58" />
-        <path className="nura-wing nura-wing-right" d="M315 231c67-25 78-90 51-133-41 13-86 48-111 91z" fill="url(#nuraBody)" opacity=".58" />
-        <path d="M120 251c0-94 36-163 90-163s90 69 90 163v123c0 39-31 70-70 70h-40c-39 0-70-31-70-70z" fill="url(#nuraBody)" opacity=".92" />
-        <path d="M139 244c0-72 27-126 71-126s71 54 71 126v75c0 41-32 73-71 73s-71-32-71-73z" fill="url(#nuraFace)" />
-        <path className="nura-brow" d="M164 229c14-9 28-9 42-1M214 228c14-8 28-8 42 1" fill="none" stroke="#8ef9ff" strokeLinecap="round" strokeWidth="5" opacity=".65" />
-        <ellipse className="nura-eye nura-eye-left" cx="184" cy="258" rx="13" ry="18" fill="#bafcff" filter="url(#nuraGlow)" />
-        <ellipse className="nura-eye nura-eye-right" cx="236" cy="258" rx="13" ry="18" fill="#bafcff" filter="url(#nuraGlow)" />
-        <path d="M190 310c13 10 27 10 40 0" fill="none" stroke="#ff91df" strokeLinecap="round" strokeWidth="5" />
-        <circle className="nura-core" cx="210" cy="373" r="27" fill="#a9fbff" filter="url(#nuraGlow)" />
-        <circle cx="210" cy="373" r="11" fill="#fff" />
-        <path d="M160 435c-17 29-22 49-18 61M260 435c17 29 22 49 18 61" fill="none" stroke="url(#nuraBody)" strokeLinecap="round" strokeWidth="19" />
-      </svg>
-      <span className="nura-character-hint"><i aria-hidden="true" /> Click to activate Nura</span>
-    </button>
+    <section className="vm-tools vm-section" aria-labelledby="vm-tools-title">
+      <h2 id="vm-tools-title">Tools we use</h2>
+      <div className="vm-tool-groups">
+        {videoToolGroups.map((group) => (
+          <div className="vm-tool-group" key={group.title}>
+            <h3>{group.title}</h3>
+            <ul>
+              {group.tools.map((tool) => (
+                <li key={tool.name}>
+                  {tool.icon ? (
+                    <img className="vm-tool-mark" src={tool.icon} alt="" width={36} height={36} loading="lazy" decoding="async" />
+                  ) : (
+                    <span className="vm-tool-mark vm-tool-mark--ai" aria-hidden="true">{tool.badge}</span>
+                  )}
+                  <span className="vm-tool-info"><strong>{tool.name}</strong><small>{tool.use}</small></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
-function AiCreationPage() {
-  const [activeCapability, setActiveCapability] = useState(AI_CAPABILITIES[0]);
-  const [activeStage, setActiveStage] = useState(AI_STAGES[0]);
-  const [pulse, setPulse] = useState(false);
+export default function CreativeServiceDetail() {
+  const [player, setPlayer] = useState(null);
+  const playerTrigger = useRef(null);
+
+  const openProject = (project, queue, trigger) => {
+    playerTrigger.current = trigger;
+    setPlayer({ project, queue });
+  };
+
+  const closeProject = () => {
+    setPlayer(null);
+    playerTrigger.current?.focus({ preventScroll: true });
+    playerTrigger.current = null;
+  };
+
+  const navigatePlayer = (direction) => {
+    setPlayer((current) => {
+      if (!current) return current;
+      const index = current.queue.indexOf(current.project);
+      const next = (index + direction + current.queue.length) % current.queue.length;
+      return { ...current, project: current.queue[next] };
+    });
+  };
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, []);
 
   useEffect(() => {
     const previousTitle = document.title;
-    const description = document.querySelector('meta[name="description"]');
-    const previousDescription = description?.getAttribute("content") ?? "";
-    document.title = "AI Animation & AI Video Production Sri Lanka | NuraNova";
-    description?.setAttribute("content", "Original AI animation, cinematic AI films, custom AI characters, and creative campaign production by NuraNova Solutions Sri Lanka.");
+    const previousMeta = document.querySelector('meta[name="description"]');
+    const description = previousMeta ?? document.createElement("meta");
+    const previousDescription = description.content;
+
+    document.title = "Video Editing & Motion Graphics Sri Lanka | NuraNova";
+    description.name = "description";
+    description.content = "Video editing, motion graphics and social content by NuraNova Solutions. Browse our film, motion and social portfolio.";
+    if (!previousMeta) document.head.append(description);
+
     return () => {
       document.title = previousTitle;
-      description?.setAttribute("content", previousDescription);
+      if (previousMeta) description.content = previousDescription;
+      else description.remove();
     };
   }, []);
 
-  const moveNura = (event) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--nura-x", `${((event.clientX - box.left) / box.width - 0.5) * 12}px`);
-    event.currentTarget.style.setProperty("--nura-y", `${((event.clientY - box.top) / box.height - 0.5) * 10}px`);
-  };
-
-  const activateNura = () => {
-    setPulse(false);
-    window.requestAnimationFrame(() => setPulse(true));
-    window.setTimeout(() => setPulse(false), 850);
-  };
-
   return (
-    <main className="ai-creation-page">
-      <section className="ai-hero" aria-labelledby="ai-page-title" onPointerMove={moveNura} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--nura-x", "0px"); event.currentTarget.style.setProperty("--nura-y", "0px"); }}>
-        <div className="ai-grid" aria-hidden="true" />
-        <div className="ai-aurora ai-aurora-one" aria-hidden="true" /><div className="ai-aurora ai-aurora-two" aria-hidden="true" />
-        <div className="ai-hero-copy">
-          <span className="ai-kicker"><i aria-hidden="true" /> NuraNova Creative Intelligence</span>
-          <h1 id="ai-page-title">Human ideas.<br /><em>Amplified</em> by AI.</h1>
-          <p>Original AI films, animations, and characters—creatively directed for brands that want to be remembered.</p>
-          <div className="ai-hero-actions"><a href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Start a project <span aria-hidden="true">↗</span></a><a href="#ai-capabilities">Explore capabilities <span aria-hidden="true">↓</span></a></div>
-        </div>
-        <div className="ai-nura-stage">
-          <span className="ai-nura-label">Meet Nura / Original AI character</span>
-          <NuraCharacter pulse={pulse} onActivate={activateNura} />
-          {AI_CAPABILITIES.map((item, index) => <button key={item.id} type="button" className={`ai-orbit-node ai-orbit-node-${index + 1} ${activeCapability.id === item.id ? "is-active" : ""}`} onClick={() => setActiveCapability(item)}><span>{item.code}</span>{item.label}</button>)}
-        </div>
-        <div className="ai-hero-status" aria-hidden="true"><span>Creative system online</span><i /><b>Human directed</b></div>
-      </section>
-
-      <section className="ai-capabilities" id="ai-capabilities" aria-labelledby="ai-capabilities-title">
-        <header><span>Creative capabilities / 04</span><h2 id="ai-capabilities-title">One creative mind.<br />Many possible worlds.</h2></header>
-        <div className="ai-capability-console">
-          <div className="ai-capability-list" role="tablist" aria-label="AI creative capabilities">
-            {AI_CAPABILITIES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={activeCapability.id === item.id} onClick={() => setActiveCapability(item)} className={activeCapability.id === item.id ? "is-active" : ""}><span>{item.code}</span><b>{item.label}</b><i aria-hidden="true">↗</i></button>)}
+    <main className="vm-page">
+      <section className="vm-hero" aria-labelledby="vm-page-title">
+        <div className="vm-hero-inner">
+          <div className="vm-hero-copy">
+            <Link className="vm-back" to="/#service-page"><span aria-hidden="true">&larr;</span> All services</Link>
+            <h1 id="vm-page-title">Video Editing <span>&amp; Motion Graphics</span></h1>
+            <p>We edit footage, animate graphics and make social cuts for brands and creators.</p>
+            <div className="vm-hero-actions">
+              <a className="vm-button vm-button-primary" href="#selected-work">View projects <span aria-hidden="true">&darr;</span></a>
+              <a className="vm-button" href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">Start a project <span aria-hidden="true">&#8599;</span></a>
+            </div>
           </div>
-          <div className={`ai-capability-display ai-display-${activeCapability.id}`} role="tabpanel" aria-live="polite">
-            <span className="ai-display-scan" aria-hidden="true" /><div className="ai-display-symbol" aria-hidden="true"><span /><i /><b /></div>
-            <div><span>{activeCapability.code} / NuraNova</span><h3>{activeCapability.title}</h3><p>{activeCapability.text}</p></div>
-          </div>
+          <VideoProjectWheel projects={videoProjects} onOpen={openProject} />
         </div>
       </section>
 
-      <section className="ai-lab" aria-labelledby="ai-lab-title">
-        <header><span>Interactive creation lab</span><h2 id="ai-lab-title">From first thought<br />to final frame.</h2><p>Click each stage to explore our human-directed AI workflow.</p></header>
-        <div className="ai-lab-interface">
-          <div className="ai-stage-track" role="tablist" aria-label="AI production stages">{AI_STAGES.map((stage) => <button key={stage.number} type="button" role="tab" aria-selected={activeStage.number === stage.number} className={activeStage.number === stage.number ? "is-active" : ""} onClick={() => setActiveStage(stage)}><span>{stage.number}</span><b>{stage.name}</b><i aria-hidden="true" /></button>)}</div>
-          <div className="ai-stage-output" role="tabpanel" aria-live="polite"><span>{activeStage.number} / 05</span><h3>{activeStage.title}</h3><p>{activeStage.text}</p><div className="ai-stage-wave" aria-hidden="true">{Array.from({ length: 22 }, (_, index) => <i key={index} />)}</div></div>
-        </div>
+      <VideoProjectGallery onOpen={openProject} />
+      <StudioToolkit />
+
+      <section className="vm-contact vm-section" id="video-motion-contact" aria-labelledby="video-motion-contact-title">
+        <h2 id="video-motion-contact-title">Have a video in mind?</h2>
+        <a className="vm-button vm-button-primary" href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">
+          Message us on WhatsApp <span aria-hidden="true">&#8599;</span>
+        </a>
       </section>
 
-      <section className="ai-principles" aria-labelledby="ai-principles-title">
-        <div><span>Our creative standard</span><h2 id="ai-principles-title">AI power.<br /><em>Human judgment.</em></h2></div>
-        <div className="ai-principle-grid"><article><span>01</span><h3>Original by design</h3><p>Every concept and character begins with a fresh creative direction built for your brand.</p></article><article><span>02</span><h3>Consistency matters</h3><p>We control character, colour, lighting, and visual language across every scene.</p></article><article><span>03</span><h3>Craft beyond prompts</h3><p>Direction, editing, sound, typography, and finishing turn generated material into real creative work.</p></article></div>
-      </section>
-
-      <section className="ai-contact" aria-labelledby="ai-contact-title"><span>Ready to create what does not exist yet?</span><h2 id="ai-contact-title">Bring us the idea.<br /><em>We’ll build the world.</em></h2><a href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Contact Us on WhatsApp <span aria-hidden="true">↗</span></a></section>
-    </main>
-  );
-}
-
-export default function CreativeServiceDetail({ service }) {
-  if (service.slug === "video-production-editing") return <AiCreationPage />;
-  const content = PAGE_CONTENT[service.slug];
-
-  return (
-    <main className={`creative-detail creative-detail-${content.kind}`}>
-      <section className="creative-detail-hero">
-        <div className="creative-detail-glow" aria-hidden="true" />
-        <div className="creative-detail-copy">
-          <Link className="creative-detail-back" to="/#service-page">← Back to services</Link>
-          <span className="creative-detail-eyebrow">{content.eyebrow}</span>
-          <h1>{content.title}</h1><p>{content.lead}</p>
-          <div className="creative-detail-actions"><a href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Contact Us on WhatsApp ↗</a></div>
-        </div>
-        <div className="creative-detail-visual" aria-label={`${content.title} visual`}>
-          <span>AI</span><ResponsiveImage src={service.image} alt="" aria-hidden="true" sizes="400px" /><strong>{content.statement}</strong><i aria-hidden="true" />
-        </div>
-      </section>
-
-      <section className="creative-detail-offer" aria-labelledby="ai-offer-title">
-        <header><span>What we create</span><h2 id="ai-offer-title">Focused creative services. Clear results.</h2></header>
-        <div className="creative-detail-service-grid">
-          {content.services.map((item, index) => <article key={item}><span>{String(index + 1).padStart(2, "0")}</span><h3>{item}</h3></article>)}
-        </div>
-      </section>
-
-      <section className="creative-detail-why" aria-labelledby="ai-why-title">
-        <header><span>Why work with us</span><h2 id="ai-why-title">A focused team behind every detail.</h2></header>
-        <div>{content.strengths.map(([title, text]) => <article key={title}><i aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>)}</div>
-      </section>
-
-      <section className="creative-detail-contact" aria-labelledby="ai-contact-title">
-        <span>Ready when you are</span><h2 id="ai-contact-title">{content.closing}</h2>
-        <a className="creative-detail-whatsapp" href={WHATSAPP_LINK} rel="noreferrer" target="_blank">Contact Us on WhatsApp ↗</a>
-      </section>
+      {player && (
+        <VideoProjectPlayer project={player.project} queue={player.queue} onClose={closeProject} onNavigate={navigatePlayer} />
+      )}
     </main>
   );
 }

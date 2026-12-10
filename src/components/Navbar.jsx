@@ -28,7 +28,7 @@ const CONTACT_TARGETS = {
   "software-development-web-solutions": "sx-enquiry",
   "design-creative-media": "sx-enquiry",
   "photography-services": "bloom-enquiry",
-  "video-production-editing": "ai-contact-title",
+  "video-production-editing": serviceRecaps["video-production-editing"].enquiryTarget,
 };
 const reduceMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
