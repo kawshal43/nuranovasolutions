@@ -16,7 +16,10 @@ export const ORDER_PREFIX = (process.env.ORDER_PREFIX || "RS")
   .replace(/[^A-Z0-9]/g, "") || "RS";
 
 export const DATA_DIR = path.join(ORDERS_API_ROOT, "data");
-export const SQLITE_PATH = path.join(DATA_DIR, "dev-orders.sqlite");
+export const HAS_CUSTOM_SQLITE_PATH = Boolean(process.env.SQLITE_PATH?.trim());
+export const SQLITE_PATH = HAS_CUSTOM_SQLITE_PATH
+  ? path.resolve(process.env.SQLITE_PATH.trim())
+  : path.join(DATA_DIR, "dev-orders.sqlite");
 export const RECEIPTS_DIR = process.env.RECEIPTS_DIR?.trim()
   ? path.resolve(process.env.RECEIPTS_DIR.trim())
   : path.join(DATA_DIR, "receipts");

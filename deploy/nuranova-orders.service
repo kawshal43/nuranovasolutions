@@ -1,7 +1,6 @@
 [Unit]
-Description=NuraNova Concert Photography Orders API (Node.js + PostgreSQL)
-After=network.target postgresql.service
-Wants=postgresql.service
+Description=NuraNova Concert Photography Orders API (Node.js)
+After=network.target
 
 [Service]
 Type=simple

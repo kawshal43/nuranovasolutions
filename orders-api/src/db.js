@@ -4,6 +4,7 @@ import pg from "pg";
 import {
   DATA_DIR,
   DATABASE_URL,
+  HAS_CUSTOM_SQLITE_PATH,
   SQLITE_PATH,
   formatOrderCode,
 } from "./config.js";
@@ -273,7 +274,7 @@ class PostgresStore {
 
 class SqliteStore {
   constructor(dbPath) {
-    this.engine = "sqlite-dev";
+    this.engine = HAS_CUSTOM_SQLITE_PATH ? "sqlite" : "sqlite-dev";
     this.dbPath = dbPath;
     this.db = null;
   }
@@ -284,6 +285,8 @@ class SqliteStore {
     this.db = new DatabaseSync(this.dbPath);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
+      PRAGMA busy_timeout = 5000;
+      PRAGMA synchronous = NORMAL;
       CREATE TABLE IF NOT EXISTS concert_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         order_code TEXT UNIQUE NOT NULL,

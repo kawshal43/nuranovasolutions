@@ -1,32 +1,12 @@
-# Concert Photography Orders — Ubuntu VPS Setup (Using VPS Manager)
+# Concert Photography Orders — OVH Ubuntu VPS Setup (`nuranova.lk`)
 
-This guide deploys `orders-api/` on your existing Ubuntu VPS (`nuranova.lk`) using your existing PostgreSQL server, without touching `Aplus kids` or the Java `backend/`.
+Tailored for your OVH VPS (`v24.13.1` Node.js, Nginx `/etc/nginx/sites-available/nuranova`, `root /home/ubuntu/Documents/aplus/dont_delete/nuranova/dist`) with **zero impact** on `aplus-frontend-1`, `aplus-backend-1`, or `aplus-db-1`.
 
----
-
-## Step 1 — Create an Isolated PostgreSQL Database (One-Time)
-
-In **VPS Manager**, open **Terminal** and run:
-
-```bash
-sudo -u postgres psql
-```
-
-Inside `psql`, run (replace `STRONG_DB_PASSWORD` with your own password):
-
-```sql
-CREATE USER nuranova_orders WITH PASSWORD 'STRONG_DB_PASSWORD';
-CREATE DATABASE nuranova_orders OWNER nuranova_orders;
-\q
-```
-
-The `concert_orders` table and indexes are created **automatically** when `orders-api` starts — no manual migrations needed.
+Because your VPS runs **Node.js v24.13.1**, `orders-api` uses Node 24's built-in **SQLite WAL database** stored in `/home/ubuntu/Documents/aplus/dont_delete/nuranova-orders-data/concert-orders.sqlite` (alongside `receipts/`), completely isolated outside `dist/` and easy to back up via **VPS Manager → Files**. *(Optional: set `DATABASE_URL` in `.env` at any time if you prefer PostgreSQL.)*
 
 ---
 
-## Step 2 — Create Persistent Receipt Folder (Outside `dist/`)
-
-Keeping uploaded bank slips outside `nuranova/dist/` guarantees frontend updates never wipe receipts:
+## Step 1 — Create Persistent Data Folder (Outside `nuranova/`)
 
 ```bash
 mkdir -p /home/ubuntu/Documents/aplus/dont_delete/nuranova-orders-data/receipts
@@ -34,75 +14,83 @@ mkdir -p /home/ubuntu/Documents/aplus/dont_delete/nuranova-orders-data/receipts
 
 ---
 
-## Step 3 — Install `orders-api` & Configure `.env`
+## Step 2 — Pull Latest Code from GitHub (`pymnt/shanal`) & Build Frontend
 
-In **VPS Manager → Files**, open `/home/ubuntu/Documents/aplus/dont_delete/nuranova` → click **Open terminal here**:
+Since `/home/ubuntu/Documents/aplus/dont_delete/nuranova` currently has no `.git` folder, clone safely alongside and swap cleanly (keeping a backup of your current folder):
 
 ```bash
-cd /home/ubuntu/Documents/aplus/dont_delete/nuranova/orders-api
+cd /home/ubuntu/Documents/aplus/dont_delete
+git clone -b pymnt/shanal https://github.com/kawshal43/nuranovasolutions.git nuranova-new
+cd nuranova-new
+npm ci
+npm run build
+cd orders-api
 npm ci --omit=dev
-cp .env.example .env
 ```
 
-Edit `orders-api/.env` (using VPS Manager's built-in editor or `nano .env`) and set:
+Once built cleanly, swap the live folder:
 
-```env
-HOST=127.0.0.1
-PORT=4100
-DATABASE_URL=postgresql://nuranova_orders:STRONG_DB_PASSWORD@127.0.0.1:5432/nuranova_orders
-RECEIPTS_DIR=/home/ubuntu/Documents/aplus/dont_delete/nuranova-orders-data/receipts
-ADMIN_PASSWORD=YOUR_STRONG_ADMIN_PASSWORD
-ADMIN_SESSION_SECRET=REPLACE_WITH_64_CHAR_RANDOM_HEX
-COOKIE_SECURE=true
-ALLOWED_ORIGINS=https://nuranova.lk,https://www.nuranova.lk
-ORDER_PREFIX=RS
-```
-
-Tip: generate a strong random secret with:
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+cd /home/ubuntu/Documents/aplus/dont_delete
+mv nuranova nuranova-backup-$(date +%Y%m%d-%H%M%S)
+mv nuranova-new nuranova
 ```
 
 ---
 
-## Step 4 — Install `systemd` Service (Managed Directly Inside VPS Manager → Server)
+## Step 3 — Create `orders-api/.env`
+
+```bash
+cd /home/ubuntu/Documents/aplus/dont_delete/nuranova/orders-api
+cp .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Edit `orders-api/.env` (in **VPS Manager Editor** or `nano .env`) and set:
+- `ADMIN_PASSWORD` → your chosen strong admin password
+- `ADMIN_SESSION_SECRET` → paste the 64-character hex printed above
+- Keep `SQLITE_PATH`, `RECEIPTS_DIR`, `COOKIE_SECURE=true`, `PORT=4100` as pre-filled in `.env.example`.
+
+---
+
+## Step 4 — Start `nuranova-orders` systemd Service
 
 ```bash
 sudo cp /home/ubuntu/Documents/aplus/dont_delete/nuranova/deploy/nuranova-orders.service /etc/systemd/system/nuranova-orders.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now nuranova-orders
-sudo systemctl status nuranova-orders
-```
-
-Verify health:
-```bash
 curl http://127.0.0.1:4100/api/orders/health
 ```
-Expected: `{"ok":true,"engine":"postgresql"}`
 
-You will now see `nuranova-orders` inside **VPS Manager → Server** (start, stop, restart, and live journal logs).
-
----
-
-## Step 5 — Add Nginx Proxy & Build Frontend
-
-1. Merge `deploy/nginx-orders-snippet.conf` into your `nuranova.lk` Nginx site config (inside the HTTPS `server { ... }` block, **above** `location /api/` and `location /`).
-2. Test and reload Nginx:
-   ```bash
-   sudo nginx -t && sudo systemctl reload nginx
-   ```
-3. Build the updated React frontend:
-   ```bash
-   cd /home/ubuntu/Documents/aplus/dont_delete/nuranova
-   npm ci
-   npm run build
-   ```
+Expected: `{"ok":true,"engine":"sqlite"}` — service now appears in **VPS Manager → Server**.
 
 ---
 
-## URLs After Deployment
+## Step 5 — Add `/api/orders/` Block to `/etc/nginx/sites-available/nuranova`
 
-- **Private Client Order Form (share only with concert parents):** `https://nuranova.lk/payment`
-- **Admin Dashboard (password-protected, CSV export & slip viewer):** `https://nuranova.lk/payment/admin`
+Edit `/etc/nginx/sites-available/nuranova` and paste `deploy/nginx-orders-snippet.conf` **right above** `location /api/`:
 
-> **Before going live to the public:** Remember to remove the temporary `Payment` development button at the bottom of `src/pages/BloomPhotography.jsx` (marked with `/* Temporary development shortcut ... */`) and run `npm run build` again.
+```nginx
+    location /api/orders/ {
+        client_max_body_size 10M;
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+```
+
+Test and reload Nginx:
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+---
+
+## Live URLs
+
+- **Client Form (share privately with parents):** `https://nuranova.lk/payment`
+- **Admin Dashboard:** `https://nuranova.lk/payment/admin`
