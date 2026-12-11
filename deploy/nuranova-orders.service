@@ -1,0 +1,20 @@
+[Unit]
+Description=NuraNova Concert Photography Orders API (Node.js)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/Documents/aplus/dont_delete/nuranova/orders-api
+ExecStart=/usr/bin/env node src/server.js
+Restart=on-failure
+RestartSec=3
+Environment=NODE_ENV=production
+
+# Basic hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

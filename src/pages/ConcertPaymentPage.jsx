@@ -1,0 +1,879 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CONCERT_BANK,
+  CONCERT_EVENT,
+  CONCERT_FRAME_SIZES,
+  CONCERT_WHATSAPP,
+  buildConcertWhatsAppUrl,
+  calculateConcertOrderTotals,
+  formatLkr,
+  getOrderStatusMeta,
+} from "../data/concertOrders";
+import {
+  createConcertOrder,
+  lookupConcertOrder,
+  uploadConcertReceipt,
+} from "../lib/concertOrdersApi";
+import { downloadConcertOrderPdf } from "../lib/concertOrderPdf";
+import "./ConcertPaymentPage.css";
+
+const EMPTY_FORM = {
+  fullName: "",
+  parentName: "",
+  whatsappNumber: "",
+  address: "",
+  studentClass: "",
+  frameSizeId: "",
+  imageCount: "1",
+};
+
+export default function ConcertPaymentPage() {
+  const [activeTab, setActiveTab] = useState("order");
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [copiedField, setCopiedField] = useState("");
+
+  // Inline receipt upload after order creation
+  const [inlineFile, setInlineFile] = useState(null);
+  const [inlineUploading, setInlineUploading] = useState(false);
+  const [inlineUploadMsg, setInlineUploadMsg] = useState("");
+  const [inlineUploadErr, setInlineUploadErr] = useState("");
+  const inlineInputRef = useRef(null);
+
+  // Tab 2: Upload receipt later using Order ID + WhatsApp
+  const [lookupCode, setLookupCode] = useState("");
+  const [lookupPhone, setLookupPhone] = useState("");
+  const [lookupPending, setLookupPending] = useState(false);
+  const [lookupError, setLookupError] = useState("");
+  const [lookedUpOrder, setLookedUpOrder] = useState(null);
+  const [laterFile, setLaterFile] = useState(null);
+  const [laterUploading, setLaterUploading] = useState(false);
+  const [laterUploadMsg, setLaterUploadMsg] = useState("");
+  const [laterUploadErr, setLaterUploadErr] = useState("");
+  const laterInputRef = useRef(null);
+
+  const pricing = useMemo(
+    () => calculateConcertOrderTotals(form.frameSizeId, form.imageCount),
+    [form.frameSizeId, form.imageCount]
+  );
+
+  // Prevent search engines from indexing this private link & set clear title
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = "Concert Photo Order | Ran Samanala International Preschool";
+
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    const hadRobots = Boolean(robotsMeta);
+    const prevRobots = robotsMeta?.getAttribute("content") ?? "";
+
+    if (!robotsMeta) {
+      robotsMeta = document.createElement("meta");
+      robotsMeta.setAttribute("name", "robots");
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute("content", "noindex, nofollow");
+
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+    return () => {
+      document.title = prevTitle;
+      if (hadRobots) {
+        robotsMeta.setAttribute("content", prevRobots);
+      } else {
+        robotsMeta.remove();
+      }
+    };
+  }, []);
+
+  function handleFieldChange(event) {
+    const { name, value } = event.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (formError) setFormError("");
+  }
+
+  function stepImageCount(delta) {
+    setForm((prev) => {
+      const current = Number.parseInt(prev.imageCount, 10) || 1;
+      const next = Math.max(1, Math.min(50, current + delta));
+      return { ...prev, imageCount: String(next) };
+    });
+  }
+
+  async function copyText(key, value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      window.setTimeout(() => {
+        setCopiedField((prev) => (prev === key ? "" : prev));
+      }, 2000);
+    } catch {
+      setCopiedField("");
+    }
+  }
+
+  async function handlePdfDownload(order) {
+    if (!order) return;
+    setPdfDownloading(true);
+    try {
+      await downloadConcertOrderPdf(order);
+    } finally {
+      setPdfDownloading(false);
+    }
+  }
+
+  async function handleOrderSubmit(event) {
+    event.preventDefault();
+    setFormError("");
+
+    if (!form.frameSizeId) {
+      setFormError("කරුණාකර Frame Size එකක් තෝරන්න.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await createConcertOrder({
+        fullName: form.fullName.trim(),
+        parentName: form.parentName.trim(),
+        whatsappNumber: form.whatsappNumber.trim(),
+        address: form.address.trim(),
+        studentClass: form.studentClass.trim(),
+        frameSizeId: form.frameSizeId,
+        imageCount: Number.parseInt(form.imageCount, 10) || 1,
+      });
+
+      const savedOrder = result.order;
+      setConfirmedOrder(savedOrder);
+      setInlineFile(null);
+      setInlineUploadMsg("");
+      setInlineUploadErr("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      // Auto-download PDF immediately after submitting details
+      await handlePdfDownload(savedOrder);
+    } catch (error) {
+      setFormError(
+        error.message || "Order එක submit කිරීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleInlineReceiptUpload(event) {
+    event.preventDefault();
+    if (!confirmedOrder || !inlineFile) {
+      setInlineUploadErr("කරුණාකර පළමුව Bank Receipt photo හෝ PDF file එක තෝරන්න.");
+      return;
+    }
+    setInlineUploading(true);
+    setInlineUploadErr("");
+    setInlineUploadMsg("");
+    try {
+      const result = await uploadConcertReceipt(
+        confirmedOrder.orderCode,
+        confirmedOrder.whatsappNumber,
+        inlineFile
+      );
+      setConfirmedOrder(result.order);
+      setInlineFile(null);
+      if (inlineInputRef.current) inlineInputRef.current.value = "";
+      setInlineUploadMsg(
+        "Bank Receipt එක සාර්ථකව Upload විය! අපගේ කණ්ඩායම පරීක්ෂා කර ඔබේ Order එක confirm කරනු ඇත."
+      );
+    } catch (error) {
+      setInlineUploadErr(
+        error.message || "Receipt එක Upload කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න."
+      );
+    } finally {
+      setInlineUploading(false);
+    }
+  }
+
+  async function handleLookupSubmit(event) {
+    event.preventDefault();
+    setLookupError("");
+    setLaterUploadMsg("");
+    setLaterUploadErr("");
+    setLookupPending(true);
+    try {
+      const result = await lookupConcertOrder(lookupCode, lookupPhone);
+      setLookedUpOrder(result.order);
+    } catch {
+      setLookedUpOrder(null);
+      setLookupError(
+        "Order එක හමු නොවීය. කරුණාකර ඔබේ Order ID එක සහ WhatsApp Number එක නිවැරදිදැයි පරීක්ෂා කරන්න."
+      );
+    } finally {
+      setLookupPending(false);
+    }
+  }
+
+  async function handleLaterReceiptUpload(event) {
+    event.preventDefault();
+    if (!lookedUpOrder || !laterFile) {
+      setLaterUploadErr("කරුණාකර Bank Receipt photo හෝ PDF file එක තෝරන්න.");
+      return;
+    }
+    setLaterUploading(true);
+    setLaterUploadErr("");
+    setLaterUploadMsg("");
+    try {
+      const result = await uploadConcertReceipt(
+        lookedUpOrder.orderCode,
+        lookupPhone,
+        laterFile
+      );
+      setLookedUpOrder(result.order);
+      setLaterFile(null);
+      if (laterInputRef.current) laterInputRef.current.value = "";
+      setLaterUploadMsg(
+        "Bank Receipt එක සාර්ථකව Upload විය! අපගේ කණ්ඩායම පරීක්ෂා කර ඔබේ Order එක confirm කරනු ඇත."
+      );
+    } catch (error) {
+      setLaterUploadErr(
+        error.message || "Receipt එක Upload කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න."
+      );
+    } finally {
+      setLaterUploading(false);
+    }
+  }
+
+  function startNewOrder() {
+    setConfirmedOrder(null);
+    setForm(EMPTY_FORM);
+    setFormError("");
+    setInlineFile(null);
+    setInlineUploadMsg("");
+    setInlineUploadErr("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const confirmedStatus = confirmedOrder ? getOrderStatusMeta(confirmedOrder.status) : null;
+  const lookedUpStatus = lookedUpOrder ? getOrderStatusMeta(lookedUpOrder.status) : null;
+
+  return (
+    <main className="cp-page">
+      <div className="cp-shell">
+        <header className="cp-header">
+          <div className="cp-brand-row">
+            <div className="cp-logo-box cp-logo-box--school">
+              <img
+                src={CONCERT_EVENT.preschoolLogo}
+                alt={CONCERT_EVENT.schoolName}
+                width="96"
+                height="96"
+              />
+            </div>
+
+            <div className="cp-header-copy">
+              <span className="cp-badge">Official Concert Photo Order</span>
+              <h1>{CONCERT_EVENT.schoolName}</h1>
+              <p>
+                {CONCERT_EVENT.programmeTitle} — දරුවාගේ විස්තර ඇතුළත් කර Submit කළ
+                පසු ඔබේ <strong>Order ID</strong> එක සහ <strong>PDF</strong> පත්‍රිකාව
+                ස්වයංක්‍රීයව Download වේ.
+              </p>
+            </div>
+
+            <div className="cp-logo-box cp-logo-box--photographer">
+              <img
+                src={CONCERT_EVENT.photographerLogo}
+                alt="Official Event Photographer"
+                width="140"
+                height="75"
+              />
+            </div>
+          </div>
+
+          <div className="cp-tabs" role="tablist" aria-label="Order options">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "order"}
+              className={activeTab === "order" ? "cp-tab is-active" : "cp-tab"}
+              onClick={() => setActiveTab("order")}
+            >
+              1. Photo Order Form
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "receipt"}
+              className={activeTab === "receipt" ? "cp-tab is-active" : "cp-tab"}
+              onClick={() => setActiveTab("receipt")}
+            >
+              2. Upload Payment Receipt
+            </button>
+          </div>
+        </header>
+
+        {activeTab === "order" && !confirmedOrder && (
+          <section className="cp-card" aria-labelledby="cp-form-heading">
+            <div className="cp-card-head">
+              <h2 id="cp-form-heading">Student &amp; Frame Details</h2>
+              <p>
+                කරුණාකර පහත විස්තර නිවැරදිව පුරවන්න. Submit කළ සැණින් ඔබේ Order ID එක
+                සහ Bank Details ඇතුළත් PDF පත්‍රිකාව auto download වේ.
+              </p>
+            </div>
+
+            <form className="cp-form" onSubmit={handleOrderSubmit}>
+              <div className="cp-grid-2">
+                <label className="cp-field">
+                  <span>
+                    Student Full Name <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    name="fullName"
+                    required
+                    maxLength={160}
+                    autoComplete="name"
+                    value={form.fullName}
+                    onChange={handleFieldChange}
+                    placeholder="දරුවාගේ සම්පූර්ණ නම"
+                  />
+                </label>
+
+                <label className="cp-field">
+                  <span>
+                    Parent Name <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    name="parentName"
+                    required
+                    maxLength={160}
+                    value={form.parentName}
+                    onChange={handleFieldChange}
+                    placeholder="දෙමාපියන්ගේ නම"
+                  />
+                </label>
+              </div>
+
+              <div className="cp-grid-2">
+                <label className="cp-field">
+                  <span>
+                    WhatsApp Number <b>*</b>
+                  </span>
+                  <input
+                    type="tel"
+                    name="whatsappNumber"
+                    required
+                    maxLength={32}
+                    autoComplete="tel"
+                    value={form.whatsappNumber}
+                    onChange={handleFieldChange}
+                    placeholder="උදා: 077 123 4567"
+                  />
+                </label>
+
+                <label className="cp-field">
+                  <span>
+                    Class <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    name="studentClass"
+                    required
+                    maxLength={100}
+                    value={form.studentClass}
+                    onChange={handleFieldChange}
+                    placeholder="උදා: LKG / UKG / Class A"
+                  />
+                </label>
+              </div>
+
+              <label className="cp-field">
+                <span>
+                  Address <b>*</b>
+                </span>
+                <textarea
+                  name="address"
+                  required
+                  rows={2}
+                  maxLength={400}
+                  autoComplete="street-address"
+                  value={form.address}
+                  onChange={handleFieldChange}
+                  placeholder="නිවසේ ලිපිනය"
+                />
+              </label>
+
+              <div className="cp-grid-2">
+                <label className="cp-field">
+                  <span>
+                    Frame Size <b>*</b>
+                  </span>
+                  <select
+                    name="frameSizeId"
+                    required
+                    value={form.frameSizeId}
+                    onChange={handleFieldChange}
+                  >
+                    <option value="">-- Frame Size එක තෝරන්න --</option>
+                    {CONCERT_FRAME_SIZES.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label} — {formatLkr(item.price)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="cp-field">
+                  <label htmlFor="cp-image-count">
+                    <span>
+                      Image Count <b>*</b>
+                    </span>
+                  </label>
+                  <div className="cp-stepper">
+                    <button
+                      type="button"
+                      aria-label="Decrease image count"
+                      onClick={() => stepImageCount(-1)}
+                    >
+                      −
+                    </button>
+                    <input
+                      id="cp-image-count"
+                      type="number"
+                      name="imageCount"
+                      min={1}
+                      max={50}
+                      step={1}
+                      required
+                      value={form.imageCount}
+                      onChange={handleFieldChange}
+                    />
+                    <button
+                      type="button"
+                      aria-label="Increase image count"
+                      onClick={() => stepImageCount(1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Price is NOT shown inside the dropdown; shown clearly underneath once selected */}
+              <div className="cp-price-panel" aria-live="polite">
+                {pricing.frame ? (
+                  <>
+                    <div className="cp-price-breakdown">
+                      <div>
+                        <span>Frame Size</span>
+                        <strong>{pricing.frame.label}</strong>
+                      </div>
+                      <div>
+                        <span>1 Photo Price</span>
+                        <strong>{formatLkr(pricing.unitPrice)}</strong>
+                      </div>
+                      <div>
+                        <span>Image Count</span>
+                        <strong>× {pricing.count}</strong>
+                      </div>
+                    </div>
+                    <div className="cp-price-totals">
+                      <div className="cp-total-row">
+                        <span>Total Price</span>
+                        <strong>{formatLkr(pricing.totalAmount)}</strong>
+                      </div>
+                      <div className="cp-half-row">
+                        <div>
+                          <span>Half Payment (50%)</span>
+                          <small>
+                            Order එක confirm කිරීමට Total මුදලින් 50% ක් (Half Payment)
+                            ගෙවිය යුතුය.
+                          </small>
+                        </div>
+                        <strong>{formatLkr(pricing.halfPaymentAmount)}</strong>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="cp-price-placeholder">
+                    මුළු මුදල සහ Half Payment (50%) ගාණ බලාගැනීමට ඉහතින්{" "}
+                    <strong>Frame Size</strong> එක තෝරන්න.
+                  </p>
+                )}
+              </div>
+
+              {formError && (
+                <div className="cp-alert cp-alert--error" role="alert">
+                  {formError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="cp-btn cp-btn--primary cp-btn--full"
+                disabled={submitting}
+              >
+                {submitting
+                  ? "Order එක Save කර PDF සකසමින්..."
+                  : "Submit Order & Download PDF"}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {activeTab === "order" && confirmedOrder && (
+          <section className="cp-card cp-confirm" aria-live="polite">
+            <div className="cp-alert cp-alert--success">
+              <strong>ඔබේ Order එක සාර්ථකව ලියාපදිංචි විය!</strong> ඔබේ PDF පත්‍රිකාව (
+              <code>Order-{confirmedOrder.orderCode}.pdf</code>) ස්වයංක්‍රීයව Download
+              වීම ආරම්භ වී ඇත. Download නොවූයේ නම් පහත{" "}
+              <strong>Download PDF Again</strong> button එක click කරන්න.
+            </div>
+
+            <div className="cp-order-id-banner">
+              <div>
+                <span>YOUR ORDER ID</span>
+                <strong>{confirmedOrder.orderCode}</strong>
+                <p>
+                  මෙම Order ID එක සුරක්ෂිතව තබා ගන්න. මුදල් ගෙවා Receipt එක එවන විට
+                  හෝ Upload කරන විට මෙම අංකය අනිවාර්යයෙන් සඳහන් කරන්න.
+                </p>
+              </div>
+              <div className="cp-order-id-actions">
+                <button
+                  type="button"
+                  className="cp-btn cp-btn--gold"
+                  onClick={() => copyText("orderId", confirmedOrder.orderCode)}
+                >
+                  {copiedField === "orderId" ? "Copy වුණා!" : "Copy Order ID"}
+                </button>
+                <button
+                  type="button"
+                  className="cp-btn cp-btn--outline-light"
+                  disabled={pdfDownloading}
+                  onClick={() => handlePdfDownload(confirmedOrder)}
+                >
+                  {pdfDownloading ? "PDF සකසමින්..." : "Download PDF Again"}
+                </button>
+              </div>
+            </div>
+
+            <div className="cp-confirm-grid">
+              <div className="cp-subcard">
+                <div className="cp-subcard-head">
+                  <h3>Order Summary</h3>
+                  <span className={`cp-status-pill cp-status--${confirmedStatus.tone}`}>
+                    {confirmedStatus.label}
+                  </span>
+                </div>
+                <dl className="cp-summary-list">
+                  <div>
+                    <dt>Student Name</dt>
+                    <dd>{confirmedOrder.fullName}</dd>
+                  </div>
+                  <div>
+                    <dt>Parent Name</dt>
+                    <dd>{confirmedOrder.parentName}</dd>
+                  </div>
+                  <div>
+                    <dt>WhatsApp</dt>
+                    <dd>{confirmedOrder.whatsappNumber}</dd>
+                  </div>
+                  <div>
+                    <dt>Class</dt>
+                    <dd>{confirmedOrder.studentClass}</dd>
+                  </div>
+                  <div>
+                    <dt>Address</dt>
+                    <dd>{confirmedOrder.address}</dd>
+                  </div>
+                  <div>
+                    <dt>Frame Size</dt>
+                    <dd>{confirmedOrder.frameSizeLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Image Count</dt>
+                    <dd>{confirmedOrder.imageCount}</dd>
+                  </div>
+                  <div>
+                    <dt>Total Price</dt>
+                    <dd>
+                      <strong>{formatLkr(confirmedOrder.totalAmount)}</strong>
+                    </dd>
+                  </div>
+                  <div className="is-highlight">
+                    <dt>Half Payment (50%)</dt>
+                    <dd>
+                      <strong>{formatLkr(confirmedOrder.halfPaymentAmount)}</strong>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="cp-subcard cp-bank-card">
+                <h3>Bank Details</h3>
+                <p className="cp-bank-note">
+                  Order එක confirm කරගැනීමට Half Payment (50%) වන{" "}
+                  <strong>{formatLkr(confirmedOrder.halfPaymentAmount)}</strong> පහත
+                  බැංකු ගිණුමට තැන්පත් කරන්න. ඉන්පසු Bank Receipt එක ඔබේ Order ID (
+                  <strong>{confirmedOrder.orderCode}</strong>) සමඟ WhatsApp අංකයට
+                  එවන්න — නැතහොත් පහතින්ම Upload කරන්න.
+                </p>
+
+                <dl className="cp-bank-list">
+                  <div>
+                    <dt>Bank</dt>
+                    <dd>{CONCERT_BANK.bankName}</dd>
+                  </div>
+                  <div>
+                    <dt>Branch</dt>
+                    <dd>{CONCERT_BANK.branch}</dd>
+                  </div>
+                  <div>
+                    <dt>Account Name</dt>
+                    <dd>{CONCERT_BANK.accountName}</dd>
+                  </div>
+                  <div>
+                    <dt>Account No.</dt>
+                    <dd className="cp-account-row">
+                      <strong>{CONCERT_BANK.accountNumber}</strong>
+                      <button
+                        type="button"
+                        className="cp-mini-copy"
+                        onClick={() => copyText("accountNo", CONCERT_BANK.accountNumber)}
+                      >
+                        {copiedField === "accountNo" ? "Copy වුණා!" : "Copy"}
+                      </button>
+                    </dd>
+                  </div>
+                </dl>
+
+                <a
+                  className="cp-btn cp-btn--whatsapp cp-btn--full"
+                  href={buildConcertWhatsAppUrl(confirmedOrder)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp මගින් Receipt එවන්න ({CONCERT_WHATSAPP.display})
+                </a>
+              </div>
+            </div>
+
+            <div className="cp-upload-box">
+              <h3>Upload Bank Receipt (දැන් මුදල් ගෙව්වා නම්)</h3>
+              <p>
+                ඔබ දැනටමත් Half Payment එක බැංකුවට ගෙවා ඇත්නම්, Bank Receipt /
+                Screenshot එක (JPG, PNG, PDF — උපරිම 8 MB) මෙතැනින් Upload කරන්න.
+                පසුව මුදල් ගෙවනවා නම් <strong>&ldquo;2. Upload Payment Receipt&rdquo;</strong>{" "}
+                වෙත පසුව පැමිණ Upload කළ හැක.
+              </p>
+
+              <form className="cp-upload-form" onSubmit={handleInlineReceiptUpload}>
+                <input
+                  ref={inlineInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={(e) => {
+                    setInlineFile(e.target.files?.[0] || null);
+                    setInlineUploadErr("");
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="cp-btn cp-btn--primary"
+                  disabled={inlineUploading || !inlineFile}
+                >
+                  {inlineUploading ? "Upload වෙමින්..." : "Upload Receipt"}
+                </button>
+              </form>
+
+              {inlineUploadMsg && (
+                <div className="cp-alert cp-alert--success">{inlineUploadMsg}</div>
+              )}
+              {inlineUploadErr && (
+                <div className="cp-alert cp-alert--error" role="alert">
+                  {inlineUploadErr}
+                </div>
+              )}
+            </div>
+
+            <div className="cp-confirm-footer">
+              <button
+                type="button"
+                className="cp-btn cp-btn--secondary"
+                onClick={startNewOrder}
+              >
+                + තවත් දරුවෙකු සඳහා Order එකක් දමන්න
+              </button>
+            </div>
+          </section>
+        )}
+
+        {activeTab === "receipt" && (
+          <section className="cp-card" aria-labelledby="cp-receipt-heading">
+            <div className="cp-card-head">
+              <h2 id="cp-receipt-heading">Upload Payment Receipt</h2>
+              <p>
+                ඔබ කලින් Order එක දමා ඇත්නම්, ඔබේ <strong>Order ID</strong> එක (උදා:{" "}
+                <code>RS-0001</code>) සහ Order එකට ලබා දුන් <strong>WhatsApp Number</strong>{" "}
+                එක ඇතුළත් කර ඔබේ Bank Receipt එක මෙතැනින් Upload කරන්න.
+              </p>
+            </div>
+
+            <form className="cp-form" onSubmit={handleLookupSubmit}>
+              <div className="cp-grid-2">
+                <label className="cp-field">
+                  <span>
+                    Order ID <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={lookupCode}
+                    onChange={(e) => setLookupCode(e.target.value)}
+                    placeholder="උදා: RS-0001"
+                  />
+                </label>
+
+                <label className="cp-field">
+                  <span>
+                    WhatsApp Number <b>*</b>
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    value={lookupPhone}
+                    onChange={(e) => setLookupPhone(e.target.value)}
+                    placeholder="උදා: 077 123 4567"
+                  />
+                </label>
+              </div>
+
+              {lookupError && (
+                <div className="cp-alert cp-alert--error" role="alert">
+                  {lookupError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="cp-btn cp-btn--primary"
+                disabled={lookupPending}
+              >
+                {lookupPending ? "Order එක පරීක්ෂා කරමින්..." : "Find My Order"}
+              </button>
+            </form>
+
+            {lookedUpOrder && (
+              <div className="cp-lookup-result">
+                <div className="cp-subcard-head">
+                  <div>
+                    <span className="cp-lookup-code">{lookedUpOrder.orderCode}</span>
+                    <h3>
+                      {lookedUpOrder.fullName} ({lookedUpOrder.studentClass})
+                    </h3>
+                  </div>
+                  <span className={`cp-status-pill cp-status--${lookedUpStatus.tone}`}>
+                    {lookedUpStatus.label}
+                  </span>
+                </div>
+
+                <div className="cp-lookup-meta">
+                  <span>
+                    Frame Size: <strong>{lookedUpOrder.frameSizeLabel}</strong> ×{" "}
+                    {lookedUpOrder.imageCount}
+                  </span>
+                  <span>
+                    Total: <strong>{formatLkr(lookedUpOrder.totalAmount)}</strong>
+                  </span>
+                  <span>
+                    Half Payment (50%):{" "}
+                    <strong>{formatLkr(lookedUpOrder.halfPaymentAmount)}</strong>
+                  </span>
+                </div>
+
+                <div className="cp-bank-strip">
+                  <strong>BOC ({CONCERT_BANK.branch})</strong> — {CONCERT_BANK.accountName}{" "}
+                  · Account No: <strong>{CONCERT_BANK.accountNumber}</strong>
+                </div>
+
+                {lookedUpOrder.hasReceipt && (
+                  <div className="cp-alert cp-alert--info">
+                    මෙම Order එක සඳහා කලින් Receipt එකක් (
+                    <strong>{lookedUpOrder.receiptOriginalName}</strong>) Upload කර ඇත.
+                    අලුත් file එකක් Upload කළහොත් පරණ එක වෙනුවට අලුත් එක save වේ.
+                  </div>
+                )}
+
+                <form className="cp-upload-form" onSubmit={handleLaterReceiptUpload}>
+                  <input
+                    ref={laterInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={(e) => {
+                      setLaterFile(e.target.files?.[0] || null);
+                      setLaterUploadErr("");
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="cp-btn cp-btn--primary"
+                    disabled={laterUploading || !laterFile}
+                  >
+                    {laterUploading ? "Upload වෙමින්..." : "Upload Bank Receipt"}
+                  </button>
+                </form>
+
+                {laterUploadMsg && (
+                  <div className="cp-alert cp-alert--success">{laterUploadMsg}</div>
+                )}
+                {laterUploadErr && (
+                  <div className="cp-alert cp-alert--error" role="alert">
+                    {laterUploadErr}
+                  </div>
+                )}
+
+                <div className="cp-lookup-actions">
+                  <button
+                    type="button"
+                    className="cp-btn cp-btn--secondary"
+                    onClick={() => handlePdfDownload(lookedUpOrder)}
+                  >
+                    Download PDF Slip
+                  </button>
+                  <a
+                    className="cp-btn cp-btn--whatsapp"
+                    href={buildConcertWhatsAppUrl(lookedUpOrder)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    WhatsApp ({CONCERT_WHATSAPP.display})
+                  </a>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        <footer className="cp-help-bar">
+          <span>
+            වැඩි විස්තර / උදව් සඳහා WhatsApp:{" "}
+            <a
+              href={`https://wa.me/${CONCERT_WHATSAPP.digits}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {CONCERT_WHATSAPP.display}
+            </a>
+          </span>
+          <span>
+            BOC {CONCERT_BANK.branch} · Acc No: {CONCERT_BANK.accountNumber} (
+            {CONCERT_BANK.accountName})
+          </span>
+        </footer>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,686 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  CONCERT_EVENT,
+  CONCERT_ORDER_STATUSES,
+  formatLkr,
+  getOrderStatusMeta,
+} from "../data/concertOrders";
+import {
+  getAdminExportCsvUrl,
+  getAdminReceiptUrl,
+  getOrdersAdminSession,
+  listAdminOrders,
+  loginOrdersAdmin,
+  logoutOrdersAdmin,
+  updateAdminOrder,
+} from "../lib/concertOrdersApi";
+import { downloadConcertOrderPdf } from "../lib/concertOrderPdf";
+import "./ConcertPaymentAdmin.css";
+
+function formatShortDate(iso) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toLocaleString("en-GB", {
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function buildDirectWhatsappLink(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (!digits) return "#";
+  if (digits.startsWith("0") && digits.length === 10) {
+    return `https://wa.me/94${digits.slice(1)}`;
+  }
+  if (digits.length === 9) {
+    return `https://wa.me/94${digits}`;
+  }
+  return `https://wa.me/${digits}`;
+}
+
+export default function ConcertPaymentAdmin() {
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [engine, setEngine] = useState("");
+
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginPending, setLoginPending] = useState(false);
+  const [loginError, setLoginError] = useState("");
+
+  const [orders, setOrders] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [classFilter, setClassFilter] = useState("ALL");
+
+  const [savingId, setSavingId] = useState(null);
+  const [activeOrder, setActiveOrder] = useState(null);
+  const [modalNotes, setModalNotes] = useState("");
+  const [modalStatus, setModalStatus] = useState("PENDING");
+  const [modalSaving, setModalSaving] = useState(false);
+  const [modalFeedback, setModalFeedback] = useState("");
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = "Concert Orders Admin | NuraNova";
+
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    const hadRobots = Boolean(robotsMeta);
+    const prevRobots = robotsMeta?.getAttribute("content") ?? "";
+    if (!robotsMeta) {
+      robotsMeta = document.createElement("meta");
+      robotsMeta.setAttribute("name", "robots");
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute("content", "noindex, nofollow");
+
+    return () => {
+      document.title = prevTitle;
+      if (hadRobots) {
+        robotsMeta.setAttribute("content", prevRobots);
+      } else {
+        robotsMeta.remove();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getOrdersAdminSession()
+      .then((res) => {
+        if (!active) return;
+        setAuthenticated(Boolean(res?.authenticated));
+        setEngine(res?.engine || "");
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthenticated(false);
+      })
+      .finally(() => {
+        if (active) setSessionChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fetchOrders = useCallback(async () => {
+    if (!authenticated) return;
+    setLoading(true);
+    setLoadError("");
+    try {
+      const data = await listAdminOrders({
+        search,
+        status: statusFilter,
+        studentClass: classFilter,
+      });
+      setOrders(data.orders || []);
+      setStats(data.stats || null);
+      if (data.engine) setEngine(data.engine);
+    } catch (error) {
+      if (error.status === 401) {
+        setAuthenticated(false);
+      } else {
+        setLoadError(error.message || "Could not load orders.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [authenticated, search, statusFilter, classFilter]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const timer = window.setTimeout(() => {
+      fetchOrders();
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [authenticated, fetchOrders]);
+
+  useEffect(() => {
+    if (!activeOrder) return;
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        setActiveOrder(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeOrder]);
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    setLoginPending(true);
+    setLoginError("");
+    try {
+      const res = await loginOrdersAdmin(password);
+      setAuthenticated(Boolean(res?.authenticated));
+      setEngine(res?.engine || "");
+      setPassword("");
+    } catch (error) {
+      setLoginError(error.message || "Login failed.");
+    } finally {
+      setLoginPending(false);
+    }
+  }
+
+  async function handleLogout() {
+    await logoutOrdersAdmin().catch(() => {});
+    setAuthenticated(false);
+    setOrders([]);
+    setStats(null);
+    setActiveOrder(null);
+  }
+
+  async function handleInlineStatusChange(orderId, nextStatus) {
+    setSavingId(orderId);
+    try {
+      const res = await updateAdminOrder(orderId, { status: nextStatus });
+      setOrders((prev) =>
+        prev.map((item) => (item.id === orderId ? res.order : item))
+      );
+      if (activeOrder?.id === orderId) {
+        setActiveOrder(res.order);
+        setModalStatus(res.order.status);
+      }
+      fetchOrders();
+    } catch (error) {
+      setLoadError(error.message || "Failed to update status.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  function openOrderModal(order) {
+    setActiveOrder(order);
+    setModalStatus(order.status);
+    setModalNotes(order.adminNotes || "");
+    setModalFeedback("");
+  }
+
+  async function handleModalSave(event) {
+    event.preventDefault();
+    if (!activeOrder) return;
+    setModalSaving(true);
+    setModalFeedback("");
+    try {
+      const res = await updateAdminOrder(activeOrder.id, {
+        status: modalStatus,
+        adminNotes: modalNotes,
+      });
+      setActiveOrder(res.order);
+      setOrders((prev) =>
+        prev.map((item) => (item.id === res.order.id ? res.order : item))
+      );
+      setModalFeedback("Saved changes.");
+      fetchOrders();
+    } catch (error) {
+      setModalFeedback(error.message || "Could not save changes.");
+    } finally {
+      setModalSaving(false);
+    }
+  }
+
+  const exportUrl = getAdminExportCsvUrl({
+    search,
+    status: statusFilter,
+    studentClass: classFilter,
+  });
+
+  if (!sessionChecked) {
+    return (
+      <main className="cpa-page">
+        <div className="cpa-login-card">Checking admin session...</div>
+      </main>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <main className="cpa-page cpa-page--centered">
+        <section className="cpa-login-card">
+          <div className="cpa-login-logos">
+            <img src={CONCERT_EVENT.preschoolLogo} alt={CONCERT_EVENT.schoolName} />
+            <img src={CONCERT_EVENT.photographerLogo} alt="Photographer" />
+          </div>
+          <h1>Concert Orders Admin</h1>
+          <p>Sign in with your admin password to manage orders, receipts &amp; CSV exports.</p>
+
+          <form className="cpa-login-form" onSubmit={handleLogin}>
+            <label>
+              <span>Admin Password</span>
+              <div className="cpa-password-row">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                />
+                <button
+                  type="button"
+                  className="cpa-btn cpa-btn--ghost"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </label>
+
+            {loginError && (
+              <div className="cpa-alert cpa-alert--error" role="alert">
+                {loginError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="cpa-btn cpa-btn--primary"
+              disabled={loginPending}
+            >
+              {loginPending ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="cpa-page">
+      <div className="cpa-shell">
+        <header className="cpa-topbar">
+          <div className="cpa-topbar-brand">
+            <img
+              src={CONCERT_EVENT.preschoolLogo}
+              alt={CONCERT_EVENT.schoolName}
+              className="cpa-topbar-logo"
+            />
+            <div>
+              <h1>Concert Photo Orders — Admin</h1>
+              <p>
+                {CONCERT_EVENT.schoolName}
+                {engine ? ` · DB: ${engine}` : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="cpa-topbar-actions">
+            <a
+              className="cpa-btn cpa-btn--ghost"
+              href="/payment"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Client Form ↗
+            </a>
+            <a className="cpa-btn cpa-btn--emerald" href={exportUrl}>
+              Export CSV (Excel)
+            </a>
+            <button
+              type="button"
+              className="cpa-btn cpa-btn--ghost"
+              onClick={fetchOrders}
+              disabled={loading}
+            >
+              {loading ? "Refreshing..." : "Refresh"}
+            </button>
+            <button
+              type="button"
+              className="cpa-btn cpa-btn--danger"
+              onClick={handleLogout}
+            >
+              Log Out
+            </button>
+          </div>
+        </header>
+
+        {stats && (
+          <section className="cpa-stats-grid" aria-label="Order metrics">
+            <article className="cpa-stat-card">
+              <span>Total Orders</span>
+              <strong>{stats.totalOrders}</strong>
+              <small>{stats.totalFrames} framed photos</small>
+            </article>
+            <article className="cpa-stat-card is-amber">
+              <span>Pending Payment</span>
+              <strong>{stats.pendingCount}</strong>
+              <small>Awaiting slip</small>
+            </article>
+            <article className="cpa-stat-card is-blue">
+              <span>Slip Uploaded</span>
+              <strong>{stats.slipUploadedCount}</strong>
+              <small>Needs verification</small>
+            </article>
+            <article className="cpa-stat-card is-emerald">
+              <span>Confirmed / Paid</span>
+              <strong>{stats.confirmedCount}</strong>
+              <small>{stats.deliveredCount} delivered</small>
+            </article>
+            <article className="cpa-stat-card is-navy">
+              <span>Expected Total</span>
+              <strong>{formatLkr(stats.totalRevenue)}</strong>
+              <small>50% Advance: {formatLkr(stats.expectedAdvance)}</small>
+            </article>
+          </section>
+        )}
+
+        <section className="cpa-toolbar">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by Order ID, Student Name, Parent, WhatsApp, Class, Address..."
+            aria-label="Search orders"
+          />
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+          >
+            <option value="ALL">All Statuses</option>
+            {CONCERT_ORDER_STATUSES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+            aria-label="Filter by class"
+          >
+            <option value="ALL">All Classes</option>
+            {(stats?.classes || []).map((cls) => (
+              <option key={cls} value={cls}>
+                {cls}
+              </option>
+            ))}
+          </select>
+        </section>
+
+        {loadError && (
+          <div className="cpa-alert cpa-alert--error" role="alert">
+            {loadError}
+          </div>
+        )}
+
+        <section className="cpa-table-wrap">
+          {orders.length === 0 ? (
+            <div className="cpa-empty">
+              {loading ? "Loading orders..." : "No orders match your current filters."}
+            </div>
+          ) : (
+            <table className="cpa-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Student &amp; Class</th>
+                  <th>Parent &amp; WhatsApp</th>
+                  <th>Frame &amp; Qty</th>
+                  <th>Total / 50%</th>
+                  <th>Receipt</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => {
+                  const statusMeta = getOrderStatusMeta(order.status);
+                  return (
+                    <tr key={order.id}>
+                      <td>
+                        <strong className="cpa-order-code">{order.orderCode}</strong>
+                        <small className="cpa-date">{formatShortDate(order.createdAt)}</small>
+                      </td>
+                      <td>
+                        <strong>{order.fullName}</strong>
+                        <small className="cpa-sub">Class: {order.studentClass}</small>
+                        <small className="cpa-sub cpa-address">{order.address}</small>
+                      </td>
+                      <td>
+                        <div>{order.parentName}</div>
+                        <a
+                          className="cpa-phone-link"
+                          href={buildDirectWhatsappLink(order.whatsappNumber)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {order.whatsappNumber}
+                        </a>
+                      </td>
+                      <td>
+                        <div>{order.frameSizeLabel}</div>
+                        <small className="cpa-sub">Qty: {order.imageCount}</small>
+                      </td>
+                      <td>
+                        <strong>{formatLkr(order.totalAmount)}</strong>
+                        <small className="cpa-sub">
+                          Half: {formatLkr(order.halfPaymentAmount)}
+                        </small>
+                      </td>
+                      <td>
+                        {order.hasReceipt ? (
+                          <button
+                            type="button"
+                            className="cpa-chip cpa-chip--blue"
+                            onClick={() => openOrderModal(order)}
+                          >
+                            View Slip
+                          </button>
+                        ) : (
+                          <span className="cpa-chip cpa-chip--muted">No slip</span>
+                        )}
+                      </td>
+                      <td>
+                        <select
+                          className={`cpa-status-select cpa-tone--${statusMeta.tone}`}
+                          value={order.status}
+                          disabled={savingId === order.id}
+                          aria-label={`Status for ${order.orderCode}`}
+                          onChange={(e) =>
+                            handleInlineStatusChange(order.id, e.target.value)
+                          }
+                        >
+                          {CONCERT_ORDER_STATUSES.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <div className="cpa-row-actions">
+                          <button
+                            type="button"
+                            className="cpa-mini-btn"
+                            onClick={() => openOrderModal(order)}
+                          >
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            className="cpa-mini-btn"
+                            onClick={() => downloadConcertOrderPdf(order)}
+                          >
+                            PDF
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+
+      {activeOrder && (
+        <div
+          className="cpa-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cpa-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveOrder(null);
+          }}
+        >
+          <div className="cpa-modal">
+            <header className="cpa-modal-head">
+              <div>
+                <span className="cpa-order-code">{activeOrder.orderCode}</span>
+                <h2 id="cpa-modal-title">
+                  {activeOrder.fullName} — {activeOrder.studentClass}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="cpa-btn cpa-btn--ghost"
+                aria-label="Close order details"
+                onClick={() => setActiveOrder(null)}
+              >
+                Close ✕
+              </button>
+            </header>
+
+            <div className="cpa-modal-body">
+              <div className="cpa-modal-details">
+                <dl>
+                  <div>
+                    <dt>Parent Name</dt>
+                    <dd>{activeOrder.parentName}</dd>
+                  </div>
+                  <div>
+                    <dt>WhatsApp</dt>
+                    <dd>
+                      <a
+                        className="cpa-phone-link"
+                        href={buildDirectWhatsappLink(activeOrder.whatsappNumber)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {activeOrder.whatsappNumber}
+                      </a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Address</dt>
+                    <dd>{activeOrder.address}</dd>
+                  </div>
+                  <div>
+                    <dt>Frame &amp; Count</dt>
+                    <dd>
+                      {activeOrder.frameSizeLabel} × {activeOrder.imageCount} (
+                      {formatLkr(activeOrder.unitPrice)} each)
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Total / 50% Half</dt>
+                    <dd>
+                      <strong>{formatLkr(activeOrder.totalAmount)}</strong> / Half:{" "}
+                      <strong>{formatLkr(activeOrder.halfPaymentAmount)}</strong>
+                    </dd>
+                  </div>
+                </dl>
+
+                <form className="cpa-modal-form" onSubmit={handleModalSave}>
+                  <label>
+                    <span>Order Status</span>
+                    <select
+                      value={modalStatus}
+                      onChange={(e) => setModalStatus(e.target.value)}
+                    >
+                      {CONCERT_ORDER_STATUSES.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    <span>Admin Notes (e.g. Photo File Numbers / Payment Ref)</span>
+                    <textarea
+                      rows={3}
+                      value={modalNotes}
+                      onChange={(e) => setModalNotes(e.target.value)}
+                      placeholder="Add photo file numbers, transfer reference, delivery notes..."
+                    />
+                  </label>
+
+                  {modalFeedback && (
+                    <div className="cpa-alert cpa-alert--info">{modalFeedback}</div>
+                  )}
+
+                  <div className="cpa-modal-actions">
+                    <button
+                      type="submit"
+                      className="cpa-btn cpa-btn--primary"
+                      disabled={modalSaving}
+                    >
+                      {modalSaving ? "Saving..." : "Save Changes"}
+                    </button>
+                    <button
+                      type="button"
+                      className="cpa-btn cpa-btn--ghost"
+                      onClick={() => downloadConcertOrderPdf(activeOrder)}
+                    >
+                      Download PDF
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="cpa-modal-receipt">
+                <h3>Uploaded Bank Receipt</h3>
+                {activeOrder.hasReceipt ? (
+                  <>
+                    <div className="cpa-receipt-meta">
+                      <span>{activeOrder.receiptOriginalName}</span>
+                      <a
+                        href={getAdminReceiptUrl(activeOrder.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open Full File ↗
+                      </a>
+                    </div>
+                    {activeOrder.receiptMimeType === "application/pdf" ? (
+                      <iframe
+                        title={`Receipt for ${activeOrder.orderCode}`}
+                        src={getAdminReceiptUrl(activeOrder.id)}
+                        className="cpa-receipt-pdf"
+                      />
+                    ) : (
+                      <img
+                        src={getAdminReceiptUrl(activeOrder.id)}
+                        alt={`Payment slip for ${activeOrder.orderCode}`}
+                        className="cpa-receipt-img"
+                      />
+                    )}
+                  </>
+                ) : (
+                  <div className="cpa-receipt-empty">
+                    No receipt uploaded yet. Parent can upload at{" "}
+                    <code>/payment</code> or send via WhatsApp.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,518 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import cors from "cors";
+import express from "express";
+import multer from "multer";
+import {
+  ADMIN_PASSWORD,
+  ADMIN_SESSION_SECRET,
+  ALLOWED_ORIGINS,
+  FRAME_SIZE_MAP,
+  FRAME_SIZES,
+  HOST,
+  MAX_RECEIPT_BYTES,
+  PORT,
+  RECEIPTS_DIR,
+  VALID_STATUSES,
+  normalizePhoneDigits,
+} from "./config.js";
+import { buildPublicOrder, createOrderStore } from "./db.js";
+import {
+  buildAdminCookie,
+  buildClearAdminCookie,
+  checkLoginRateLimit,
+  createAdminSessionToken,
+  isAdminRequest,
+  requireAdmin,
+  resetLoginRateLimit,
+  verifyAdminPassword,
+} from "./auth.js";
+
+fs.mkdirSync(RECEIPTS_DIR, { recursive: true });
+
+function detectFileSignature(buffer) {
+  if (!buffer || buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { mime: "image/jpeg", ext: ".jpg" };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47
+  ) {
+    return { mime: "image/png", ext: ".png" };
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return { mime: "image/webp", ext: ".webp" };
+  }
+  // PDF: %PDF-
+  if (buffer.subarray(0, 5).toString("ascii") === "%PDF-") {
+    return { mime: "application/pdf", ext: ".pdf" };
+  }
+  return null;
+}
+
+function safeResolveReceiptPath(filename) {
+  if (!filename || /[\\/:]/.test(filename) || filename.includes("..")) {
+    return null;
+  }
+  const baseDir = path.resolve(RECEIPTS_DIR);
+  const fullPath = path.resolve(baseDir, filename);
+  if (!fullPath.startsWith(baseDir + path.sep)) {
+    return null;
+  }
+  return fullPath;
+}
+
+function escapeCsvCell(value) {
+  let str = String(value ?? "").replace(/\r?\n/g, " ");
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = "'" + str;
+  }
+  if (/[",]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function sanitizeText(value, maxLength) {
+  return String(value ?? "").trim().slice(0, maxLength);
+}
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_RECEIPT_BYTES,
+    files: 1,
+  },
+});
+
+const store = await createOrderStore();
+
+const app = express();
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  next();
+});
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (
+        ALLOWED_ORIGINS.includes(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error("CORS origin not allowed"));
+    },
+    credentials: true,
+  })
+);
+
+app.use(express.json({ limit: "64kb" }));
+
+app.get("/api/orders/health", async (_req, res) => {
+  try {
+    await store.ping();
+    res.json({ ok: true, engine: store.engine });
+  } catch {
+    res.status(503).json({ ok: false, message: "Database unavailable" });
+  }
+});
+
+app.get("/api/orders/config", (_req, res) => {
+  res.json({ frameSizes: FRAME_SIZES });
+});
+
+app.post("/api/orders", async (req, res, next) => {
+  try {
+    const fullName = sanitizeText(req.body?.fullName, 160);
+    const parentName = sanitizeText(req.body?.parentName, 160);
+    const whatsappNumber = sanitizeText(req.body?.whatsappNumber, 32);
+    const address = sanitizeText(req.body?.address, 400);
+    const studentClass = sanitizeText(req.body?.studentClass, 100);
+    const frameSizeId = sanitizeText(req.body?.frameSizeId, 20);
+    const imageCount = Number.parseInt(String(req.body?.imageCount ?? ""), 10);
+
+    if (fullName.length < 2) {
+      res.status(400).json({ message: "Please enter the student's full name." });
+      return;
+    }
+    if (parentName.length < 2) {
+      res.status(400).json({ message: "Please enter the parent's name." });
+      return;
+    }
+    const whatsappNormalized = normalizePhoneDigits(whatsappNumber);
+    if (whatsappNormalized.length < 9) {
+      res.status(400).json({ message: "Please enter a valid WhatsApp number." });
+      return;
+    }
+    if (address.length < 3) {
+      res.status(400).json({ message: "Please enter the address." });
+      return;
+    }
+    if (studentClass.length < 1) {
+      res.status(400).json({ message: "Please enter the student's class." });
+      return;
+    }
+
+    const frame = FRAME_SIZE_MAP.get(frameSizeId);
+    if (!frame) {
+      res.status(400).json({ message: "Please select a valid frame size." });
+      return;
+    }
+    if (!Number.isFinite(imageCount) || imageCount < 1 || imageCount > 50) {
+      res.status(400).json({ message: "Image count must be between 1 and 50." });
+      return;
+    }
+
+    const unitPrice = frame.price;
+    const totalAmount = unitPrice * imageCount;
+    const halfPaymentAmount = Math.ceil(totalAmount / 2);
+
+    const created = await store.createOrder({
+      fullName,
+      parentName,
+      whatsappNumber,
+      whatsappNormalized,
+      address,
+      studentClass,
+      frameSizeId: frame.id,
+      frameSizeLabel: frame.label,
+      imageCount,
+      unitPrice,
+      totalAmount,
+      halfPaymentAmount,
+    });
+
+    res.status(201).json({ order: buildPublicOrder(created) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/orders/:orderCode/lookup", async (req, res, next) => {
+  try {
+    const orderCode = sanitizeText(req.params.orderCode, 32).toUpperCase();
+    const whatsappNormalized = normalizePhoneDigits(req.body?.whatsappNumber);
+
+    if (!orderCode || whatsappNormalized.length < 9) {
+      res.status(400).json({ message: "Enter both your Order ID and WhatsApp number." });
+      return;
+    }
+
+    const existing = await store.findByOrderCode(orderCode);
+    if (!existing || existing.whatsappNormalized !== whatsappNormalized) {
+      res
+        .status(404)
+        .json({ message: "Order not found. Please check your Order ID and WhatsApp number." });
+      return;
+    }
+
+    res.json({ order: buildPublicOrder(existing) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post(
+  "/api/orders/:orderCode/receipt",
+  upload.single("receipt"),
+  async (req, res, next) => {
+    try {
+      const orderCode = sanitizeText(req.params.orderCode, 32).toUpperCase();
+      const whatsappNormalized = normalizePhoneDigits(req.body?.whatsappNumber);
+
+      if (!orderCode || whatsappNormalized.length < 9) {
+        res
+          .status(400)
+          .json({ message: "Order ID and matching WhatsApp number are required." });
+        return;
+      }
+
+      if (!req.file || !req.file.buffer?.length) {
+        res.status(400).json({ message: "Please select a bank receipt image or PDF." });
+        return;
+      }
+
+      const detected = detectFileSignature(req.file.buffer);
+      if (!detected) {
+        res.status(400).json({
+          message: "Unsupported file format. Please upload a JPG, PNG, WebP, or PDF receipt.",
+        });
+        return;
+      }
+
+      const existing = await store.findByOrderCode(orderCode);
+      if (!existing || existing.whatsappNormalized !== whatsappNormalized) {
+        res.status(404).json({
+          message: "Order not found. Please check your Order ID and WhatsApp number.",
+        });
+        return;
+      }
+
+      const storedFilename = `${existing.orderCode.toLowerCase()}-${Date.now()}-${crypto
+        .randomBytes(4)
+        .toString("hex")}${detected.ext}`;
+      const targetPath = safeResolveReceiptPath(storedFilename);
+      if (!targetPath) {
+        res.status(500).json({ message: "Invalid storage path." });
+        return;
+      }
+
+      await fs.promises.writeFile(targetPath, req.file.buffer);
+      const originalName = sanitizeText(req.file.originalname || storedFilename, 200);
+      const updated = await store.attachReceipt(existing.id, {
+        filename: storedFilename,
+        originalName,
+        mimeType: detected.mime,
+      });
+
+      if (existing.receiptFilename && existing.receiptFilename !== storedFilename) {
+        const oldPath = safeResolveReceiptPath(existing.receiptFilename);
+        if (oldPath) {
+          fs.promises.unlink(oldPath).catch(() => {});
+        }
+      }
+
+      res.json({
+        message: "Payment receipt uploaded successfully.",
+        order: buildPublicOrder(updated),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+app.post("/api/orders/admin/login", (req, res) => {
+  const clientIp = req.ip || "local";
+  if (!checkLoginRateLimit(clientIp)) {
+    res
+      .status(429)
+      .json({ message: "Too many login attempts. Please wait 15 minutes and try again." });
+    return;
+  }
+
+  const password = String(req.body?.password || "");
+  if (!verifyAdminPassword(password)) {
+    res.status(401).json({ message: "Invalid admin password." });
+    return;
+  }
+
+  resetLoginRateLimit(clientIp);
+  const token = createAdminSessionToken();
+  res.setHeader("Set-Cookie", buildAdminCookie(token));
+  res.json({ authenticated: true, engine: store.engine });
+});
+
+app.post("/api/orders/admin/logout", (_req, res) => {
+  res.setHeader("Set-Cookie", buildClearAdminCookie());
+  res.json({ authenticated: false });
+});
+
+app.get("/api/orders/admin/session", (req, res) => {
+  res.json({ authenticated: isAdminRequest(req), engine: store.engine });
+});
+
+app.get("/api/orders/admin/list", requireAdmin, async (req, res, next) => {
+  try {
+    const search = sanitizeText(req.query.search, 120);
+    const status = sanitizeText(req.query.status, 32);
+    const studentClass = sanitizeText(req.query.studentClass, 100);
+
+    const [orders, stats] = await Promise.all([
+      store.listOrders({ search, status, studentClass }),
+      store.getStats(),
+    ]);
+
+    res.json({
+      orders,
+      stats,
+      engine: store.engine,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.patch("/api/orders/admin/:id/status", requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number.parseInt(String(req.params.id), 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      res.status(400).json({ message: "Invalid order ID." });
+      return;
+    }
+
+    const status =
+      req.body?.status !== undefined ? sanitizeText(req.body.status, 32) : undefined;
+    const adminNotes =
+      req.body?.adminNotes !== undefined ? sanitizeText(req.body.adminNotes, 1000) : undefined;
+
+    if (status !== undefined && !VALID_STATUSES.has(status)) {
+      res.status(400).json({ message: "Invalid order status." });
+      return;
+    }
+
+    const updated = await store.updateOrderStatus(id, { status, adminNotes });
+    if (!updated) {
+      res.status(404).json({ message: "Order not found." });
+      return;
+    }
+
+    res.json({ order: updated });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/orders/admin/:id/receipt", requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number.parseInt(String(req.params.id), 10);
+    if (!Number.isFinite(id) || id <= 0) {
+      res.status(400).json({ message: "Invalid order ID." });
+      return;
+    }
+
+    const order = await store.findById(id);
+    if (!order || !order.receiptFilename) {
+      res.status(404).json({ message: "No receipt uploaded for this order." });
+      return;
+    }
+
+    const fullPath = safeResolveReceiptPath(order.receiptFilename);
+    if (!fullPath || !fs.existsSync(fullPath)) {
+      res.status(404).json({ message: "Receipt file not found on storage." });
+      return;
+    }
+
+    res.setHeader("Content-Type", order.receiptMimeType || "application/octet-stream");
+    res.setHeader(
+      "Content-Disposition",
+      `inline; filename="${order.orderCode}-receipt${path.extname(fullPath)}"`
+    );
+    res.setHeader("Cache-Control", "private, no-store");
+    res.sendFile(fullPath);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/orders/admin/export.csv", requireAdmin, async (req, res, next) => {
+  try {
+    const search = sanitizeText(req.query.search, 120);
+    const status = sanitizeText(req.query.status, 32);
+    const studentClass = sanitizeText(req.query.studentClass, 100);
+    const orders = await store.listOrders({ search, status, studentClass });
+
+    const headers = [
+      "Order ID",
+      "Student Full Name",
+      "Parent Name",
+      "WhatsApp Number",
+      "Class",
+      "Address",
+      "Frame Size",
+      "Image Count",
+      "Unit Price (LKR)",
+      "Total Amount (LKR)",
+      "Half Payment 50% (LKR)",
+      "Status",
+      "Receipt Uploaded",
+      "Admin Notes",
+      "Created At",
+    ];
+
+    const lines = [headers.map(escapeCsvCell).join(",")];
+    for (const order of orders) {
+      lines.push(
+        [
+          order.orderCode,
+          order.fullName,
+          order.parentName,
+          order.whatsappNumber,
+          order.studentClass,
+          order.address,
+          order.frameSizeLabel,
+          order.imageCount,
+          order.unitPrice,
+          order.totalAmount,
+          order.halfPaymentAmount,
+          order.status,
+          order.hasReceipt ? "Yes" : "No",
+          order.adminNotes,
+          order.createdAt,
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="concert-orders-${stamp}.csv"`
+    );
+    res.send("\uFEFF" + lines.join("\r\n"));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use((error, _req, res, _next) => {
+  if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE") {
+      res.status(400).json({ message: "Receipt file is too large. Maximum size is 8 MB." });
+      return;
+    }
+    res.status(400).json({ message: error.message || "File upload error." });
+    return;
+  }
+  if (error?.message === "CORS origin not allowed") {
+    res.status(403).json({ message: "Origin not allowed." });
+    return;
+  }
+  console.error("[orders-api] Error:", error);
+  res.status(500).json({ message: "Something went wrong. Please try again." });
+});
+
+const server = app.listen(PORT, HOST, () => {
+  console.log(
+    `[orders-api] Listening on http://${HOST}:${PORT} (db=${store.engine}, receipts=${RECEIPTS_DIR})`
+  );
+  if (ADMIN_PASSWORD === "nuranova-admin-2026") {
+    console.warn(
+      "[orders-api] Using default dev ADMIN_PASSWORD (nuranova-admin-2026). Set ADMIN_PASSWORD in orders-api/.env for VPS!"
+    );
+  }
+  if (ADMIN_SESSION_SECRET.startsWith("dev-only-")) {
+    console.warn(
+      "[orders-api] Using default dev ADMIN_SESSION_SECRET. Set ADMIN_SESSION_SECRET in orders-api/.env for VPS!"
+    );
+  }
+});
+
+async function shutdown() {
+  server.close(async () => {
+    await store.close().catch(() => {});
+    process.exit(0);
+  });
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
