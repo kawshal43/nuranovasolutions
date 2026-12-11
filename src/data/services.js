@@ -317,9 +317,9 @@ export const serviceCatalog = [
   },
   {
     slug: "video-production-editing",
-    title: "Digital & AI Creations",
+    title: "Video Editing & Motion Graphics",
     description:
-      "AI-powered films, digital visuals, and creative content built for modern storytelling.",
+      "Professional video editing, motion graphics, and social content built for modern storytelling.",
     image: "/services/video.png",
     eyebrow: "Cinematic storytelling",
     subtitle:
@@ -625,6 +625,25 @@ export const serviceCatalog = [
     },
   },
 ];
+
+const servicesPageOrder = [
+  "software-development-web-solutions",
+  "video-production-editing",
+  "photography-services",
+];
+
+export const servicesPageCatalog = servicesPageOrder.map((slug) => {
+  const service = serviceCatalog.find((item) => item.slug === slug);
+
+  if (slug === "video-production-editing") {
+    return {
+      ...service,
+      title: "Video Editing & Motion Graphics",
+    };
+  }
+
+  return service;
+});
 
 export function getServiceBySlug(slug) {
   return serviceCatalog.find((service) => service.slug === slug) ?? null;

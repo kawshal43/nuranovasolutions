@@ -6,7 +6,7 @@ import {
   createServiceContrallerVars,
   getServiceContrallerThemeMode,
 } from "../controllers/serviceContraller";
-import { serviceCatalog } from "../data/services";
+import { servicesPageCatalog } from "../data/services";
 import { serviceRecaps } from "../data/serviceRecaps";
 
 export default function Services() {
@@ -41,7 +41,7 @@ export default function Services() {
         <div className="services-catalog-divider" aria-hidden="true" />
 
         <div className="services-grid" id="services-grid">
-          {serviceCatalog.map((service) => (
+          {servicesPageCatalog.map((service) => (
             <ServiceCard
               key={service.slug}
               service={service}
