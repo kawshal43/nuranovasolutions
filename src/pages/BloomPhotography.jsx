@@ -1106,18 +1106,6 @@ export default function BloomPhotography() {
           ))}
         </div>
       </section>
-
-      {/* Temporary development shortcut to open the private /payment page in a separate tab */}
-      <div className="bc-section bc-dev-payment-bar">
-        <a
-          className="bc-button bc-button-primary bc-dev-payment-btn"
-          href="/payment"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Payment <BloomIcon name="arrow" />
-        </a>
-      </div>
     </main>
   );
 }
