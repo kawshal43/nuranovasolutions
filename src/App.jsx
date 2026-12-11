@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { preload } from "react-dom";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import "./App.css";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -24,8 +24,13 @@ const CreativeServiceDetail = lazy(() => {
 const Apps = lazy(() => import("./pages/Apps"));
 const AppDetail = lazy(() => import("./pages/AppDetail"));
 const AppGuide = lazy(() => import("./pages/AppGuide"));
+const ConcertPaymentPage = lazy(() => import("./pages/ConcertPaymentPage"));
+const ConcertPaymentAdmin = lazy(() => import("./pages/ConcertPaymentAdmin"));
 
 export default function App() {
+  const location = useLocation();
+  const isPrivatePaymentRoute =
+    location.pathname === "/payment" || location.pathname.startsWith("/payment/");
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "dark";
     return localStorage.getItem("nuranova-theme") || "dark";
@@ -39,10 +44,12 @@ export default function App() {
   return (
     <>
       <Background theme={theme} />
-      <Navbar
-        theme={theme}
-        onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
-      />
+      {!isPrivatePaymentRoute && (
+        <Navbar
+          theme={theme}
+          onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+        />
+      )}
       <Suspense fallback={<main className="page-loading" role="status">Loading page…</main>}>
         <Routes>
           <Route path="/" element={<LandingPage theme={theme} />} />
@@ -51,9 +58,11 @@ export default function App() {
           <Route path="/apps/:slug/guide" element={<AppGuide />} />
           <Route path="/services/video-production-editing" element={<CreativeServiceDetail />} />
           <Route path="/services/:slug" element={<ServiceDetail />} />
+          <Route path="/payment" element={<ConcertPaymentPage />} />
+          <Route path="/payment/admin" element={<ConcertPaymentAdmin />} />
         </Routes>
       </Suspense>
-      <Footer />
+      {!isPrivatePaymentRoute && <Footer />}
     </>
   );
 }
