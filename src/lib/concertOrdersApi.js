@@ -40,10 +40,12 @@ export function createConcertOrder(payload) {
   });
 }
 
-export function lookupConcertOrder(orderCode) {
+export function lookupConcertOrder(orderCode, whatsappNumber) {
   const safeCode = encodeURIComponent(String(orderCode || "").trim().toUpperCase());
+  const trimmedPhone = String(whatsappNumber || "").trim();
   return requestJson(`/api/orders/${safeCode}/lookup`, {
     method: "POST",
+    ...(trimmedPhone ? { body: { whatsappNumber: trimmedPhone } } : {}),
   });
 }
 
@@ -83,6 +85,8 @@ function buildFilterQuery(filters = {}) {
   if (filters.studentClass && filters.studentClass !== "ALL") {
     params.set("studentClass", filters.studentClass);
   }
+  if (filters.photoConfirmed) params.set("photoConfirmed", "1");
+  if (filters.photoEdited) params.set("photoEdited", "1");
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

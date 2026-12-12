@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   CONCERT_EVENT,
   CONCERT_ORDER_STATUSES,
+  computeOrderReceivedAmount,
   formatLkr,
+  getOrderItems,
   getOrderStatusMeta,
 } from "../data/concertOrders";
 import {
@@ -60,7 +62,7 @@ export default function ConcertPaymentAdmin() {
   const [orderFeedback, setOrderFeedback] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
 
-  const [showDeleted, setShowDeleted] = useState(false);
+  const [activeView, setActiveView] = useState("orders");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [classFilter, setClassFilter] = useState("ALL");
@@ -69,6 +71,9 @@ export default function ConcertPaymentAdmin() {
   const [activeOrder, setActiveOrder] = useState(null);
   const [modalNotes, setModalNotes] = useState("");
   const [modalStatus, setModalStatus] = useState("PENDING");
+  const [modalPhotoConfirmed, setModalPhotoConfirmed] = useState(false);
+  const [modalPhotoEdited, setModalPhotoEdited] = useState(false);
+  const [modalItemNotes, setModalItemNotes] = useState([]);
   const [modalSaving, setModalSaving] = useState(false);
   const [modalFeedback, setModalFeedback] = useState("");
   const [orderToDelete, setOrderToDelete] = useState(null);
@@ -123,6 +128,8 @@ export default function ConcertPaymentAdmin() {
     };
   }, []);
 
+  const isDeletedView = activeView === "deleted";
+
   useEffect(() => {
     if (!authenticated) return;
     const request = new AbortController();
@@ -134,9 +141,11 @@ export default function ConcertPaymentAdmin() {
       try {
         const data = await listAdminOrders({
           search,
-          status: showDeleted ? "ALL" : statusFilter,
-          studentClass: showDeleted ? "ALL" : classFilter,
-          deleted: showDeleted,
+          status: isDeletedView ? "ALL" : statusFilter,
+          studentClass: isDeletedView ? "ALL" : classFilter,
+          deleted: isDeletedView,
+          photoConfirmed: activeView === "confirmed",
+          photoEdited: activeView === "edited",
           signal: request.signal,
         });
         if (request.signal.aborted || version !== listRequestVersion.current) return;
@@ -157,7 +166,7 @@ export default function ConcertPaymentAdmin() {
       window.clearTimeout(timer);
       request.abort();
     };
-  }, [authenticated, search, statusFilter, classFilter, showDeleted, refreshVersion]);
+  }, [authenticated, search, statusFilter, classFilter, activeView, isDeletedView, refreshVersion]);
 
   useEffect(() => {
     const dialog = deleteDialogRef.current;
@@ -180,10 +189,10 @@ export default function ConcertPaymentAdmin() {
     setRefreshVersion((version) => version + 1);
   }
 
-  function switchOrderView(deleted) {
-    if (deleted === showDeleted) return;
+  function switchOrderView(nextView) {
+    if (nextView === activeView) return;
     listRequestVersion.current += 1;
-    setShowDeleted(deleted);
+    setActiveView(nextView);
     setSearch("");
     setOrders([]);
     setLoading(true);
@@ -215,7 +224,7 @@ export default function ConcertPaymentAdmin() {
     setStats(null);
     setActiveOrder(null);
     setOrderToDelete(null);
-    setShowDeleted(false);
+    setActiveView("orders");
     setSearch("");
     setLoadError("");
     setOrderFeedback("");
@@ -234,7 +243,46 @@ export default function ConcertPaymentAdmin() {
       }
       refreshOrders();
     } catch (error) {
-      setLoadError(error.message || "Failed to update status.");
+      if (error.status === 401) {
+        setActiveOrder(null);
+        setOrderToDelete(null);
+        setAuthenticated(false);
+      } else {
+        setLoadError(error.message || "Failed to update status.");
+      }
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function handleTogglePhotoFlag(orderId, field, nextValue) {
+    setSavingId(orderId);
+    setLoadError("");
+    try {
+      const res = await updateAdminOrder(orderId, { [field]: nextValue });
+      setOrders((prev) => {
+        if (
+          (activeView === "confirmed" && !res.order.photoConfirmed) ||
+          (activeView === "edited" && !res.order.photoEdited)
+        ) {
+          return prev.filter((item) => item.id !== orderId);
+        }
+        return prev.map((item) => (item.id === orderId ? res.order : item));
+      });
+      if (activeOrder?.id === orderId) {
+        setActiveOrder(res.order);
+        setModalPhotoConfirmed(Boolean(res.order.photoConfirmed));
+        setModalPhotoEdited(Boolean(res.order.photoEdited));
+      }
+      refreshOrders();
+    } catch (error) {
+      if (error.status === 401) {
+        setActiveOrder(null);
+        setOrderToDelete(null);
+        setAuthenticated(false);
+      } else {
+        setLoadError(error.message || "Failed to update photo status.");
+      }
     } finally {
       setSavingId(null);
     }
@@ -244,6 +292,9 @@ export default function ConcertPaymentAdmin() {
     setActiveOrder(order);
     setModalStatus(order.status);
     setModalNotes(order.adminNotes || "");
+    setModalPhotoConfirmed(Boolean(order.photoConfirmed));
+    setModalPhotoEdited(Boolean(order.photoEdited));
+    setModalItemNotes(getOrderItems(order).map((item) => item.note || ""));
     setModalFeedback("");
   }
 
@@ -256,15 +307,25 @@ export default function ConcertPaymentAdmin() {
       const res = await updateAdminOrder(activeOrder.id, {
         status: modalStatus,
         adminNotes: modalNotes,
+        photoConfirmed: modalPhotoConfirmed,
+        photoEdited: modalPhotoEdited,
+        itemNotes: modalItemNotes,
       });
       setActiveOrder(res.order);
+      setModalItemNotes(getOrderItems(res.order).map((item) => item.note || ""));
       setOrders((prev) =>
         prev.map((item) => (item.id === res.order.id ? res.order : item))
       );
       setModalFeedback("Saved changes.");
       refreshOrders();
     } catch (error) {
-      setModalFeedback(error.message || "Could not save changes.");
+      if (error.status === 401) {
+        setActiveOrder(null);
+        setOrderToDelete(null);
+        setAuthenticated(false);
+      } else {
+        setModalFeedback(error.message || "Could not save changes.");
+      }
     } finally {
       setModalSaving(false);
     }
@@ -315,10 +376,13 @@ export default function ConcertPaymentAdmin() {
     }
   }
 
+  const hasClasses = (stats?.classes?.length || 0) > 0;
   const exportUrl = getAdminExportCsvUrl({
     search,
     status: statusFilter,
-    studentClass: classFilter,
+    studentClass: hasClasses ? classFilter : "ALL",
+    photoConfirmed: activeView === "confirmed",
+    photoEdited: activeView === "edited",
   });
 
   if (!sessionChecked) {
@@ -409,7 +473,7 @@ export default function ConcertPaymentAdmin() {
             >
               Open Client Form ↗
             </a>
-            {!showDeleted && (
+            {!isDeletedView && (
               <a className="cpa-btn cpa-btn--emerald" href={exportUrl}>
                 Export CSV (Excel)
               </a>
@@ -436,23 +500,46 @@ export default function ConcertPaymentAdmin() {
           <button
             type="button"
             className="cpa-view-button"
-            aria-pressed={!showDeleted}
-            onClick={() => switchOrderView(false)}
+            aria-pressed={activeView === "orders"}
+            onClick={() => switchOrderView("orders")}
           >
             Orders
+            {stats?.totalOrders > 0 && <span className="cpa-view-count">{stats.totalOrders}</span>}
           </button>
           <button
             type="button"
             className="cpa-view-button"
-            aria-pressed={showDeleted}
-            onClick={() => switchOrderView(true)}
+            aria-pressed={activeView === "confirmed"}
+            onClick={() => switchOrderView("confirmed")}
+          >
+            Photo Confirmed
+            {stats?.photoConfirmedCount > 0 && (
+              <span className="cpa-view-count">{stats.photoConfirmedCount}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="cpa-view-button"
+            aria-pressed={activeView === "edited"}
+            onClick={() => switchOrderView("edited")}
+          >
+            Photo Edited
+            {stats?.photoEditedCount > 0 && (
+              <span className="cpa-view-count">{stats.photoEditedCount}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="cpa-view-button"
+            aria-pressed={isDeletedView}
+            onClick={() => switchOrderView("deleted")}
           >
             Recycle Bin
             {stats?.deletedCount > 0 && <span className="cpa-view-count">{stats.deletedCount}</span>}
           </button>
         </nav>
 
-        {!showDeleted && stats && (
+        {!isDeletedView && stats && (
           <section className="cpa-stats-grid" aria-label="Order metrics">
             <article className="cpa-stat-card">
               <span>Total Orders</span>
@@ -472,7 +559,14 @@ export default function ConcertPaymentAdmin() {
             <article className="cpa-stat-card is-emerald">
               <span>Confirmed / Paid</span>
               <strong>{stats.confirmedCount}</strong>
-              <small>{stats.deliveredCount} delivered</small>
+              <small>
+                Half: {stats.halfPaidCount || 0} · Full/Deliv: {stats.fullPaidCount || 0}
+              </small>
+            </article>
+            <article className="cpa-stat-card is-received">
+              <span>Received (Confirmed)</span>
+              <strong>{formatLkr(stats.receivedAmount || 0)}</strong>
+              <small>Balance due: {formatLkr(stats.balanceDue ?? Math.max(0, (stats.totalRevenue || 0) - (stats.receivedAmount || 0)))}</small>
             </article>
             <article className="cpa-stat-card is-navy">
               <span>Expected Total</span>
@@ -482,7 +576,15 @@ export default function ConcertPaymentAdmin() {
           </section>
         )}
 
-        <section className={showDeleted ? "cpa-toolbar cpa-toolbar--bin" : "cpa-toolbar"}>
+        <section
+          className={
+            isDeletedView
+              ? "cpa-toolbar cpa-toolbar--bin"
+              : hasClasses
+                ? "cpa-toolbar"
+                : "cpa-toolbar cpa-toolbar--no-class"
+          }
+        >
           <input
             type="search"
             value={search}
@@ -490,11 +592,17 @@ export default function ConcertPaymentAdmin() {
               listRequestVersion.current += 1;
               setSearch(event.target.value);
             }}
-            placeholder={showDeleted ? "Search deleted orders by ID or name" : "Search by Order ID, Student Name, Parent, WhatsApp, Class, Address..."}
-            aria-label={showDeleted ? "Search deleted orders" : "Search orders"}
+            placeholder={
+              isDeletedView
+                ? "Search deleted orders by ID or name"
+                : hasClasses
+                  ? "Search by Order ID, Student Name, Parent, WhatsApp, Class, Note..."
+                  : "Search by Order ID, Student Name, Parent, WhatsApp, Note..."
+            }
+            aria-label={isDeletedView ? "Search deleted orders" : "Search orders"}
           />
 
-          {!showDeleted && (
+          {!isDeletedView && (
             <>
               <select
                 value={statusFilter}
@@ -509,19 +617,21 @@ export default function ConcertPaymentAdmin() {
                   <option key={s.id} value={s.id}>{s.label}</option>
                 ))}
               </select>
-              <select
-                value={classFilter}
-                onChange={(event) => {
-                  listRequestVersion.current += 1;
-                  setClassFilter(event.target.value);
-                }}
-                aria-label="Filter by class"
-              >
-                <option value="ALL">All Classes</option>
-                {(stats?.classes || []).map((cls) => (
-                  <option key={cls} value={cls}>{cls}</option>
-                ))}
-              </select>
+              {hasClasses && (
+                <select
+                  value={classFilter}
+                  onChange={(event) => {
+                    listRequestVersion.current += 1;
+                    setClassFilter(event.target.value);
+                  }}
+                  aria-label="Filter by class"
+                >
+                  <option value="ALL">All Classes</option>
+                  {(stats?.classes || []).map((cls) => (
+                    <option key={cls} value={cls}>{cls}</option>
+                  ))}
+                </select>
+              )}
             </>
           )}
         </section>
@@ -537,30 +647,40 @@ export default function ConcertPaymentAdmin() {
           </div>
         )}
 
-        <section className="cpa-table-wrap" aria-label={showDeleted ? "Deleted orders" : "Active orders"}>
+        <section className="cpa-table-wrap" aria-label={isDeletedView ? "Deleted orders" : "Active orders"}>
           {orders.length === 0 ? (
             <div className="cpa-empty">
-              {loading ? "Loading orders..." : showDeleted && !search.trim()
-                ? "The Recycle Bin is empty." : "No orders match your current filters."}
+              {loading
+                ? "Loading orders..."
+                : isDeletedView && !search.trim()
+                  ? "The Recycle Bin is empty."
+                  : activeView === "confirmed" && !search.trim()
+                    ? "No Photo Confirmed orders yet."
+                    : activeView === "edited" && !search.trim()
+                      ? "No Photo Edited orders yet."
+                      : "No orders match your current filters."}
             </div>
           ) : (
             <table className="cpa-table">
               <thead>
                 <tr>
                   <th>Order ID</th>
-                  <th>Student &amp; Class</th>
+                  <th>{hasClasses ? "Student & Class" : "Student"}</th>
                   <th>Parent &amp; WhatsApp</th>
-                  <th>Frame &amp; Qty</th>
-                  <th>Total / 50%</th>
+                  <th>Frames &amp; Notes</th>
+                  <th>Total / Paid</th>
                   <th>Receipt</th>
                   <th>Status</th>
-                  {showDeleted && <th>Deleted</th>}
+                  {!isDeletedView && <th>Photo Work</th>}
+                  {isDeletedView && <th>Deleted</th>}
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((order) => {
                   const statusMeta = getOrderStatusMeta(order.status);
+                  const orderItems = getOrderItems(order);
+                  const received = computeOrderReceivedAmount(order);
                   return (
                     <tr key={order.id}>
                       <td>
@@ -584,14 +704,32 @@ export default function ConcertPaymentAdmin() {
                         </a>
                       </td>
                       <td>
-                        <div>{order.frameSizeLabel}</div>
-                        <small className="cpa-sub">Qty: {order.imageCount}</small>
+                        <div className="cpa-frames-cell">
+                          {orderItems.map((item, idx) => (
+                            <div key={`${item.frameSizeId}-${idx}`} className="cpa-frame-line">
+                              <span>
+                                {orderItems.length > 1 ? `F${idx + 1}: ` : ""}
+                                <strong>{item.frameSizeLabel}</strong> × {item.imageCount}
+                              </span>
+                              {item.note && (
+                                <small className="cpa-frame-note" title={item.note}>
+                                  Note: {item.note}
+                                </small>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </td>
                       <td>
                         <strong>{formatLkr(order.totalAmount)}</strong>
                         <small className="cpa-sub">
                           Half: {formatLkr(order.halfPaymentAmount)}
                         </small>
+                        {received > 0 && (
+                          <span className="cpa-paid-tag">
+                            Paid: {received >= order.totalAmount ? "Full" : formatLkr(received)}
+                          </span>
+                        )}
                       </td>
                       <td>
                         {order.hasReceipt ? (
@@ -610,7 +748,7 @@ export default function ConcertPaymentAdmin() {
                         <select
                           className={`cpa-status-select cpa-tone--${statusMeta.tone}`}
                           value={order.status}
-                          disabled={showDeleted || savingId === order.id}
+                          disabled={isDeletedView || savingId === order.id}
                           aria-label={`Status for ${order.orderCode}`}
                           onChange={(e) =>
                             handleInlineStatusChange(order.id, e.target.value)
@@ -623,7 +761,43 @@ export default function ConcertPaymentAdmin() {
                           ))}
                         </select>
                       </td>
-                      {showDeleted && <td>{formatShortDate(order.deletedAt)}</td>}
+                      {!isDeletedView && (
+                        <td>
+                          <div className="cpa-photo-checks">
+                            <label className="cpa-check-pill">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(order.photoConfirmed)}
+                                disabled={savingId === order.id}
+                                onChange={(e) =>
+                                  handleTogglePhotoFlag(
+                                    order.id,
+                                    "photoConfirmed",
+                                    e.target.checked
+                                  )
+                                }
+                              />
+                              <span>Confirmed</span>
+                            </label>
+                            <label className="cpa-check-pill">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(order.photoEdited)}
+                                disabled={savingId === order.id}
+                                onChange={(e) =>
+                                  handleTogglePhotoFlag(
+                                    order.id,
+                                    "photoEdited",
+                                    e.target.checked
+                                  )
+                                }
+                              />
+                              <span>Edited</span>
+                            </label>
+                          </div>
+                        </td>
+                      )}
+                      {isDeletedView && <td>{formatShortDate(order.deletedAt)}</td>}
                       <td>
                         <div className="cpa-row-actions">
                           <button
@@ -633,7 +807,7 @@ export default function ConcertPaymentAdmin() {
                           >
                             Details
                           </button>
-                          {showDeleted ? (
+                          {isDeletedView ? (
                             <button
                               type="button"
                               className="cpa-mini-btn cpa-mini-btn--restore"
@@ -680,6 +854,11 @@ export default function ConcertPaymentAdmin() {
           ref={deleteDialogRef}
           aria-labelledby="cpa-delete-title"
           aria-describedby="cpa-delete-description"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && deletionPendingId === null) {
+              closeDeleteDialog();
+            }
+          }}
           onCancel={(event) => {
             event.preventDefault();
             if (deletionPendingId === null) closeDeleteDialog();
@@ -772,18 +951,30 @@ export default function ConcertPaymentAdmin() {
                     <dt>Address</dt>
                     <dd>{activeOrder.address}</dd>
                   </div>
-                  <div>
-                    <dt>Frame &amp; Count</dt>
-                    <dd>
-                      {activeOrder.frameSizeLabel} × {activeOrder.imageCount} (
-                      {formatLkr(activeOrder.unitPrice)} each)
-                    </dd>
-                  </div>
+                  {getOrderItems(activeOrder).map((item, idx, arr) => (
+                    <div key={`${item.frameSizeId}-${idx}`}>
+                      <dt>{arr.length > 1 ? `Frame ${idx + 1}` : "Frame & Count"}</dt>
+                      <dd>
+                        <div>
+                          {item.frameSizeLabel} × {item.imageCount} ({formatLkr(item.unitPrice)} each)
+                        </div>
+                        {activeOrder.deletedAt && item.note && (
+                          <small className="cpa-sub">Note: {item.note}</small>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
                   <div>
                     <dt>Total / 50% Half</dt>
                     <dd>
                       <strong>{formatLkr(activeOrder.totalAmount)}</strong> / Half:{" "}
                       <strong>{formatLkr(activeOrder.halfPaymentAmount)}</strong>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Received (Confirmed)</dt>
+                    <dd>
+                      <strong>{formatLkr(computeOrderReceivedAmount(activeOrder))}</strong>
                     </dd>
                   </div>
                 </dl>
@@ -813,13 +1004,56 @@ export default function ConcertPaymentAdmin() {
                       </select>
                     </label>
 
+                    <div className="cpa-modal-checks">
+                      <label className="cpa-check-pill">
+                        <input
+                          type="checkbox"
+                          checked={modalPhotoConfirmed}
+                          onChange={(e) => setModalPhotoConfirmed(e.target.checked)}
+                        />
+                        <span>Photo Confirmed</span>
+                      </label>
+                      <label className="cpa-check-pill">
+                        <input
+                          type="checkbox"
+                          checked={modalPhotoEdited}
+                          onChange={(e) => setModalPhotoEdited(e.target.checked)}
+                        />
+                        <span>Photo Edited</span>
+                      </label>
+                    </div>
+
+                    <div className="cpa-modal-frame-notes">
+                      {getOrderItems(activeOrder).map((item, idx, arr) => (
+                        <label key={`${item.frameSizeId}-${idx}`}>
+                          <span>
+                            {arr.length > 1
+                              ? `Frame ${idx + 1} Photo Note (${item.frameSizeLabel} × ${item.imageCount})`
+                              : `Photo Note (${item.frameSizeLabel} × ${item.imageCount})`}
+                          </span>
+                          <input
+                            type="text"
+                            maxLength={250}
+                            value={modalItemNotes[idx] ?? ""}
+                            onChange={(e) => {
+                              const nextValue = e.target.value;
+                              setModalItemNotes((prev) =>
+                                prev.map((val, i) => (i === idx ? nextValue : val))
+                              );
+                            }}
+                            placeholder="Photo file number, pose, or frame-specific note..."
+                          />
+                        </label>
+                      ))}
+                    </div>
+
                     <label>
-                      <span>Admin Notes (e.g. Photo File Numbers / Payment Ref)</span>
+                      <span>Admin Notes (General / Payment Ref / Delivery)</span>
                       <textarea
-                        rows={3}
+                        rows={2}
                         value={modalNotes}
                         onChange={(e) => setModalNotes(e.target.value)}
-                        placeholder="Add photo file numbers, transfer reference, delivery notes..."
+                        placeholder="Transfer reference, delivery notes..."
                       />
                     </label>
 

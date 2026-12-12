@@ -14,26 +14,31 @@ mkdir -p /home/ubuntu/Documents/aplus/dont_delete/nuranova-orders-data/receipts
 
 ---
 
-## Step 2 — Pull Latest Code from GitHub (`pymnt/shanal`) & Build Frontend
+## Step 2 — Pull Latest Code from GitHub (`main`) & Build Frontend
 
-Since `/home/ubuntu/Documents/aplus/dont_delete/nuranova` currently has no `.git` folder, clone safely alongside and swap cleanly (keeping a backup of your current folder):
+Since `/home/ubuntu/Documents/aplus/dont_delete/nuranova` may already exist, pull `main` cleanly (never touch `/home/ubuntu/Documents/aplus/dont_delete/nuranova-orders-data/`):
 
 ```bash
-cd /home/ubuntu/Documents/aplus/dont_delete
-git clone -b pymnt/shanal https://github.com/kawshal43/nuranovasolutions.git nuranova-new
-cd nuranova-new
+cd /home/ubuntu/Documents/aplus/dont_delete/nuranova
+git fetch origin main
+git checkout main
+git pull --ff-only origin main
 npm ci
 npm run build
 cd orders-api
 npm ci --omit=dev
 ```
 
-Once built cleanly, swap the live folder:
+If syncing the built `/payment` bundle into `/var/www/nuranova-current` without affecting the main static SEO site:
 
 ```bash
-cd /home/ubuntu/Documents/aplus/dont_delete
-mv nuranova nuranova-backup-$(date +%Y%m%d-%H%M%S)
-mv nuranova-new nuranova
+SRC="/home/ubuntu/Documents/aplus/dont_delete/nuranova/dist"
+DST="/var/www/nuranova-current"
+sudo cp "$SRC/index.html" "$DST/payment-app.html"
+sudo mkdir -p "$DST/payment" "$DST/assets" "$DST/media"
+sudo cp -r "$SRC/payment/." "$DST/payment/"
+sudo cp -r --update=none "$SRC/assets/." "$DST/assets/"
+sudo cp -r --update=none "$SRC/media/." "$DST/media/"
 ```
 
 ---
@@ -55,8 +60,12 @@ Edit `orders-api/.env` (in **VPS Manager Editor** or `nano .env`) and set:
 
 ## Step 4 — Start `nuranova-orders` systemd Service
 
+If Node.js is installed via `nvm`, set `ExecStart` to the exact `node` binary path (`$(which node)`) so `systemd` finds it reliably:
+
 ```bash
+NODE_BIN=$(which node)
 sudo cp /home/ubuntu/Documents/aplus/dont_delete/nuranova/deploy/nuranova-orders.service /etc/systemd/system/nuranova-orders.service
+sudo sed -i "s|ExecStart=/usr/bin/env node|ExecStart=$NODE_BIN|" /etc/systemd/system/nuranova-orders.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now nuranova-orders
 curl http://127.0.0.1:4100/api/orders/health
@@ -66,17 +75,12 @@ Expected: `{"ok":true,"engine":"sqlite"}` — service now appears in **VPS Manag
 
 ---
 
-## Step 5 — Add `/api/orders/` Block to `/etc/nginx/sites-available/nuranova`
+## Step 5 — Add `/api/orders` & `/payment` Blocks to `/etc/nginx/sites-available/nuranova`
 
-Edit `/etc/nginx/sites-available/nuranova` and paste `deploy/nginx-orders-snippet.conf` **right above** `location /api/`:
+Edit `/etc/nginx/sites-available/nuranova` and paste `deploy/nginx-orders-snippet.conf` inside the HTTPS `server { ... }` block (using `^~` on `/api/orders/` so `nuranova-static.conf`'s trailing-slash regex never intercepts API routes):
 
 ```nginx
-    # Route order creation internally so the browser keeps the POST body.
     location = /api/orders {
-        rewrite ^ /api/orders/ last;
-    }
-
-    location /api/orders/ {
         client_max_body_size 10M;
         proxy_pass http://127.0.0.1:4100;
         proxy_http_version 1.1;
@@ -84,6 +88,26 @@ Edit `/etc/nginx/sites-available/nuranova` and paste `deploy/nginx-orders-snippe
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ^~ /api/orders/ {
+        client_max_body_size 10M;
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /payment {
+        try_files /payment-app.html =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    location ^~ /payment/ {
+        try_files $uri /payment-app.html =404;
+        add_header Cache-Control "no-cache";
     }
 ```
 

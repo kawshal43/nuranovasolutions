@@ -87,18 +87,95 @@ export function calculateConcertOrderTotals(frameSizeId, imageCount) {
   };
 }
 
+export function calculateConcertItemsTotals(frameRows = []) {
+  const validItems = [];
+  let totalCount = 0;
+  let totalAmount = 0;
+
+  for (const row of frameRows) {
+    const calc = calculateConcertOrderTotals(row?.frameSizeId, row?.imageCount);
+    if (calc.frame && calc.count > 0) {
+      validItems.push({
+        frameSizeId: calc.frame.id,
+        frameSizeLabel: calc.frame.label,
+        imageCount: calc.count,
+        unitPrice: calc.unitPrice,
+        subtotal: calc.totalAmount,
+        note: String(row?.note || "").trim(),
+      });
+      totalCount += calc.count;
+      totalAmount += calc.totalAmount;
+    }
+  }
+
+  return {
+    validItems,
+    totalCount,
+    totalAmount,
+    halfPaymentAmount: Math.ceil(totalAmount / 2),
+  };
+}
+
+export function getOrderItems(order) {
+  if (!order) return [];
+  if (Array.isArray(order.items) && order.items.length > 0) {
+    return order.items.map((item) => ({
+      frameSizeId: item.frameSizeId || order.frameSizeId || "",
+      frameSizeLabel: item.frameSizeLabel || order.frameSizeLabel || "",
+      imageCount: Number(item.imageCount || 1),
+      unitPrice: Number(item.unitPrice || 0),
+      subtotal: Number(item.subtotal ?? Number(item.unitPrice || 0) * Number(item.imageCount || 1)),
+      note: String(item.note || ""),
+    }));
+  }
+  return [
+    {
+      frameSizeId: order.frameSizeId || "",
+      frameSizeLabel: order.frameSizeLabel || "",
+      imageCount: Number(order.imageCount || 1),
+      unitPrice: Number(order.unitPrice || 0),
+      subtotal: Number(order.totalAmount || 0),
+      note: "",
+    },
+  ];
+}
+
+export function computeOrderReceivedAmount(order) {
+  if (!order) return 0;
+  if (typeof order.receivedAmount === "number") return order.receivedAmount;
+  if (order.status === "HALF_PAID") return Number(order.halfPaymentAmount || 0);
+  if (order.status === "FULL_PAID" || order.status === "DELIVERED") {
+    return Number(order.totalAmount || 0);
+  }
+  return 0;
+}
+
 export function buildConcertWhatsAppUrl(order) {
   if (!order) {
     return `https://wa.me/${CONCERT_WHATSAPP.digits}`;
   }
+
+  const items = getOrderItems(order);
+  const frameLines =
+    items.length > 1
+      ? items.map(
+          (item, idx) =>
+            `Frame ${idx + 1}: ${item.frameSizeLabel} × ${item.imageCount}${
+              item.note ? ` (${item.note})` : ""
+            }`
+        )
+      : [
+          `Frame Size: ${items[0]?.frameSizeLabel || order.frameSizeLabel}`,
+          `Image Count: ${items[0]?.imageCount || order.imageCount}`,
+          ...(items[0]?.note ? [`Photo Note: ${items[0].note}`] : []),
+        ];
 
   const lines = [
     `Hello! I would like to confirm my concert photo order.`,
     `Order ID: ${order.orderCode}`,
     ...(order.fullName ? [`Student Name: ${order.fullName}`] : []),
     ...(order.parentName ? [`Parent Name: ${order.parentName}`] : []),
-    `Frame Size: ${order.frameSizeLabel}`,
-    `Image Count: ${order.imageCount}`,
+    ...frameLines,
     `Total Amount: ${formatLkr(order.totalAmount)}`,
     `Half Payment (50%): ${formatLkr(order.halfPaymentAmount)}`,
     `I am attaching the bank transfer receipt for order confirmation.`,

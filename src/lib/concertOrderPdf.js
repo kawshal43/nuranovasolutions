@@ -4,6 +4,7 @@ import {
   CONCERT_EVENT,
   CONCERT_WHATSAPP,
   formatLkr,
+  getOrderItems,
 } from "../data/concertOrders";
 
 const loadedImages = new Map();
@@ -105,11 +106,83 @@ export async function downloadConcertOrderPdf(order) {
   ]);
 
   // Crisp 200-DPI A4 canvas (210mm x 297mm -> 1654 x 2339 px)
-  // Using browser's native text shaping guarantees 100% accurate Sinhala rendering.
+  // Expands cleanly if a multi-frame order needs extra height.
   const W = 1654;
-  const H = 2339;
+  const BASE_H = 2339;
   const M = 105;
   const CW = W - M * 2;
+
+  const orderItems = getOrderItems(order);
+  const isMultiFrame = orderItems.length > 1;
+
+  const detailRows = [
+    ["Student Full Name", String(order.fullName || "-")],
+    ["Parent Name", String(order.parentName || "-")],
+    ["WhatsApp Number", String(order.whatsappNumber || "-")],
+    ["Address", String(order.address || "-")],
+  ];
+
+  if (isMultiFrame) {
+    orderItems.forEach((item, idx) => {
+      const noteText = item.note ? `\nNote: ${item.note}` : "";
+      detailRows.push([
+        `Frame ${idx + 1}`,
+        `${item.frameSizeLabel} × ${item.imageCount} (${formatLkr(item.subtotal)})${noteText}`,
+      ]);
+    });
+    detailRows.push([
+      "Total Images",
+      `${order.imageCount} ${order.imageCount === 1 ? "photo" : "photos"}`,
+    ]);
+  } else {
+    const single = orderItems[0];
+    detailRows.push(["Frame Size", String(single?.frameSizeLabel || order.frameSizeLabel || "-")]);
+    detailRows.push([
+      "Image Count",
+      `${order.imageCount} ${order.imageCount === 1 ? "photo" : "photos"}`,
+    ]);
+    if (single?.note) {
+      detailRows.push(["Photo Note", single.note]);
+    }
+  }
+
+  const labelW = 420;
+  const valueMaxW = CW - labelW - 56;
+  const lineHeight = 35;
+
+  const guideTitle = "Order එක Confirm කරගන්නා ආකාරය (වැදගත් උපදෙස්):";
+  const guideSteps = [
+    `1. ඔබේ Order එක confirm කරගැනීමට මුළු මුදලින් 50% (Half Payment: ${formatLkr(
+      order.halfPaymentAmount
+    )}) ඉහත BOC බැංකු ගිණුමට තැන්පත් කරන්න.`,
+    `2. මුදල් ගෙවූ පසු Bank Receipt / Screenshot එක ඔබේ Order ID (${order.orderCode}) සමඟ WhatsApp (${CONCERT_WHATSAPP.display}) අංකයට එවන්න — නැතහොත් nuranova.lk/payment හි "Upload Payment Receipt" වෙතින් Upload කරන්න.`,
+    "3. ඔබේ ඡායාරූපය ලබා ගන්නා තෙක් මෙම PDF පත්‍රිකාව සහ Order ID එක සුරක්ෂිතව තබා ගන්න.",
+  ];
+
+  // Measure dynamic layout height so multi-frame orders never overlap the footer
+  const measureCanvas = document.createElement("canvas");
+  const mctx = measureCanvas.getContext("2d");
+  mctx.font = `600 26px ${FONT_STACK}`;
+  const measuredDetails = detailRows.map(([label, value]) => {
+    const wrapped = wrapCanvasText(mctx, value, valueMaxW);
+    const rowH = Math.max(60, wrapped.length * lineHeight + 24);
+    return { label, wrapped, rowH };
+  });
+  const detailTableH = measuredDetails.reduce((sum, item) => sum + item.rowH, 0);
+
+  const summaryRowsCount = isMultiFrame ? orderItems.length : 2;
+  const summaryH = 22 + summaryRowsCount * 44 + 148;
+  const bankH = 204;
+
+  mctx.font = `500 24px ${FONT_STACK}`;
+  const guideTextMaxW = CW - 60;
+  const wrappedSteps = guideSteps.map((s) => wrapCanvasText(mctx, s, guideTextMaxW));
+  const totalStepLines = wrappedSteps.reduce((sum, arr) => sum + arr.length, 0);
+  const guideBoxH = 80 + totalStepLines * 36 + guideSteps.length * 12;
+
+  const contentBottomY =
+    80 + 205 + 30 + 176 + 40 + 44 + detailTableH + 38 + 42 + summaryH + 38 + 42 + bankH + 36 + guideBoxH;
+  const H = Math.max(BASE_H, contentBottomY + 135);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -199,24 +272,8 @@ export async function downloadConcertOrderPdf(order) {
   ctx.fillText("Student & Order Details", M, y);
 
   y += 44;
-  const detailRows = [
-    ["Student Full Name", String(order.fullName || "-")],
-    ["Parent Name", String(order.parentName || "-")],
-    ["WhatsApp Number", String(order.whatsappNumber || "-")],
-    ["Address", String(order.address || "-")],
-    ["Frame Size", String(order.frameSizeLabel || "-")],
-    ["Image Count", `${order.imageCount} ${order.imageCount === 1 ? "photo" : "photos"}`],
-  ];
-
-  const labelW = 420;
-  const valueMaxW = CW - labelW - 56;
-  const lineHeight = 35;
-
-  for (let i = 0; i < detailRows.length; i += 1) {
-    const [label, value] = detailRows[i];
-    ctx.font = `600 26px ${FONT_STACK}`;
-    const wrapped = wrapCanvasText(ctx, value, valueMaxW);
-    const rowH = Math.max(60, wrapped.length * lineHeight + 24);
+  for (let i = 0; i < measuredDetails.length; i += 1) {
+    const { label, wrapped, rowH } = measuredDetails[i];
 
     ctx.fillStyle = i % 2 === 0 ? "#f8fafc" : "#ffffff";
     ctx.fillRect(M, y, CW, rowH);
@@ -246,7 +303,6 @@ export async function downloadConcertOrderPdf(order) {
   ctx.fillText("Payment Summary", M, y);
 
   y += 42;
-  const summaryH = 240;
   roundedRectPath(ctx, M, y, CW, summaryH, 16);
   ctx.fillStyle = "#f8fafc";
   ctx.fill();
@@ -254,34 +310,53 @@ export async function downloadConcertOrderPdf(order) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  ctx.textAlign = "left";
+  let sy = y + 22;
   ctx.fillStyle = "#334155";
   ctx.font = `600 26px ${FONT_STACK}`;
-  ctx.fillText(`Frame Price (${order.frameSizeLabel})`, M + 30, y + 22);
-  ctx.textAlign = "right";
-  ctx.fillText(formatLkr(order.unitPrice), W - M - 30, y + 22);
 
-  ctx.textAlign = "left";
-  ctx.fillText("Image Count", M + 30, y + 66);
-  ctx.textAlign = "right";
-  ctx.fillText(`× ${order.imageCount}`, W - M - 30, y + 66);
+  if (isMultiFrame) {
+    orderItems.forEach((item, idx) => {
+      ctx.textAlign = "left";
+      ctx.fillText(
+        `Frame ${idx + 1}: ${item.frameSizeLabel} × ${item.imageCount} (${formatLkr(item.unitPrice)} each)`,
+        M + 30,
+        sy
+      );
+      ctx.textAlign = "right";
+      ctx.fillText(formatLkr(item.subtotal), W - M - 30, sy);
+      sy += 44;
+    });
+  } else {
+    const single = orderItems[0];
+    ctx.textAlign = "left";
+    ctx.fillText(`Frame Price (${single?.frameSizeLabel || order.frameSizeLabel})`, M + 30, sy);
+    ctx.textAlign = "right";
+    ctx.fillText(formatLkr(single?.unitPrice ?? order.unitPrice), W - M - 30, sy);
+    sy += 44;
+
+    ctx.textAlign = "left";
+    ctx.fillText("Image Count", M + 30, sy);
+    ctx.textAlign = "right";
+    ctx.fillText(`× ${order.imageCount}`, W - M - 30, sy);
+    sy += 44;
+  }
 
   ctx.strokeStyle = "#cbd5e1";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(M + 30, y + 108);
-  ctx.lineTo(W - M - 30, y + 108);
+  ctx.moveTo(M + 30, sy - 2);
+  ctx.lineTo(W - M - 30, sy - 2);
   ctx.stroke();
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#0f172a";
   ctx.font = `800 29px ${FONT_STACK}`;
-  ctx.fillText("Total Price", M + 30, y + 124);
+  ctx.fillText("Total Price", M + 30, sy + 14);
   ctx.textAlign = "right";
-  ctx.fillText(formatLkr(order.totalAmount), W - M - 30, y + 124);
+  ctx.fillText(formatLkr(order.totalAmount), W - M - 30, sy + 14);
 
   // Highlighted 50% Half Payment Band
-  const halfY = y + 170;
+  const halfY = sy + 60;
   roundedRectPath(ctx, M + 14, halfY, CW - 28, 58, 12);
   ctx.fillStyle = "#fef3c7";
   ctx.fill();
@@ -305,7 +380,6 @@ export async function downloadConcertOrderPdf(order) {
   ctx.fillText("Bank Account Details (මුදල් ගෙවීම සඳහා)", M, y);
 
   y += 42;
-  const bankH = 204;
   roundedRectPath(ctx, M, y, CW, bankH, 16);
   ctx.fillStyle = "#eff6ff";
   ctx.fill();
@@ -339,21 +413,6 @@ export async function downloadConcertOrderPdf(order) {
 
   // Section 4: Guidelines in clear Sinhala
   y += bankH + 36;
-  const guideTitle = "Order එක Confirm කරගන්නා ආකාරය (වැදගත් උපදෙස්):";
-  const guideSteps = [
-    `1. ඔබේ Order එක confirm කරගැනීමට මුළු මුදලින් 50% (Half Payment: ${formatLkr(
-      order.halfPaymentAmount
-    )}) ඉහත BOC බැංකු ගිණුමට තැන්පත් කරන්න.`,
-    `2. මුදල් ගෙවූ පසු Bank Receipt / Screenshot එක ඔබේ Order ID (${order.orderCode}) සමඟ WhatsApp (${CONCERT_WHATSAPP.display}) අංකයට එවන්න — නැතහොත් nuranova.lk/payment හි "Upload Payment Receipt" වෙතින් Upload කරන්න.`,
-    "3. ඔබේ ඡායාරූපය ලබා ගන්නා තෙක් මෙම PDF පත්‍රිකාව සහ Order ID එක සුරක්ෂිතව තබා ගන්න.",
-  ];
-
-  ctx.font = `500 24px ${FONT_STACK}`;
-  const guideTextMaxW = CW - 60;
-  const wrappedSteps = guideSteps.map((s) => wrapCanvasText(ctx, s, guideTextMaxW));
-  const totalStepLines = wrappedSteps.reduce((sum, arr) => sum + arr.length, 0);
-  const guideBoxH = 80 + totalStepLines * 36 + guideSteps.length * 12;
-
   roundedRectPath(ctx, M, y, CW, guideBoxH, 16);
   ctx.fillStyle = "#fffbeb";
   ctx.fill();
@@ -395,9 +454,14 @@ export async function downloadConcertOrderPdf(order) {
     footerY + 24
   );
 
-  // Export crisp A4 PDF
+  // Export crisp A4 (or extended-height) PDF
   const imgData = canvas.toDataURL("image/jpeg", 0.92);
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  doc.addImage(imgData, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+  const pageHeightMm = H === BASE_H ? 297 : Math.ceil((210 * H) / W);
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: H === BASE_H ? "a4" : [210, pageHeightMm],
+  });
+  doc.addImage(imgData, "JPEG", 0, 0, 210, pageHeightMm, undefined, "FAST");
   doc.save(`Order-${order.orderCode}.pdf`);
 }
