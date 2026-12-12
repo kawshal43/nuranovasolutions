@@ -95,9 +95,8 @@ export function buildConcertWhatsAppUrl(order) {
   const lines = [
     `Hello! I would like to confirm my concert photo order.`,
     `Order ID: ${order.orderCode}`,
-    `Student Name: ${order.fullName}`,
-    `Parent Name: ${order.parentName}`,
-    `Class: ${order.studentClass}`,
+    ...(order.fullName ? [`Student Name: ${order.fullName}`] : []),
+    ...(order.parentName ? [`Parent Name: ${order.parentName}`] : []),
     `Frame Size: ${order.frameSizeLabel}`,
     `Image Count: ${order.imageCount}`,
     `Total Amount: ${formatLkr(order.totalAmount)}`,

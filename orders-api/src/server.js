@@ -12,12 +12,13 @@ import {
   FRAME_SIZES,
   HOST,
   MAX_RECEIPT_BYTES,
+  ORDER_CODE_HEX_LENGTH,
   PORT,
   RECEIPTS_DIR,
   VALID_STATUSES,
   normalizePhoneDigits,
 } from "./config.js";
-import { buildPublicOrder, createOrderStore } from "./db.js";
+import { buildPublicOrder, buildReceiptOrder, createOrderStore } from "./db.js";
 import {
   buildAdminCookie,
   buildClearAdminCookie,
@@ -85,6 +86,23 @@ function escapeCsvCell(value) {
 
 function sanitizeText(value, maxLength) {
   return String(value ?? "").trim().slice(0, maxLength);
+}
+
+const privateOrderCode = new RegExp(`^[A-Z0-9]+-[A-F0-9]{${ORDER_CODE_HEX_LENGTH}}$`);
+
+function receiptOrderCode(value) {
+  const code = value.trim().toUpperCase().replace(/\s*-\s*|\s+/g, "-");
+  return /^[A-Z0-9]+-[A-Z0-9]+$/.test(code) ? code : null;
+}
+
+function receiptOrderAccess(order, code, whatsappNumber) {
+  if (!order) return null;
+
+  if (whatsappNumber) {
+    return normalizePhoneDigits(whatsappNumber) === order.whatsappNormalized ? "private" : null;
+  }
+
+  return privateOrderCode.test(code) ? "private" : "legacy";
 }
 
 const upload = multer({
@@ -165,11 +183,6 @@ app.post("/api/orders", async (req, res, next) => {
       res.status(400).json({ message: "Please enter the address." });
       return;
     }
-    if (studentClass.length < 1) {
-      res.status(400).json({ message: "Please enter the student's class." });
-      return;
-    }
-
     const frame = FRAME_SIZE_MAP.get(frameSizeId);
     if (!frame) {
       res.status(400).json({ message: "Please select a valid frame size." });
@@ -206,24 +219,28 @@ app.post("/api/orders", async (req, res, next) => {
 });
 
 app.post("/api/orders/:orderCode/lookup", async (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
-    const orderCode = sanitizeText(req.params.orderCode, 32).toUpperCase();
-    const whatsappNormalized = normalizePhoneDigits(req.body?.whatsappNumber);
-
-    if (!orderCode || whatsappNormalized.length < 9) {
-      res.status(400).json({ message: "Enter both your Order ID and WhatsApp number." });
+    const orderCode = receiptOrderCode(req.params.orderCode);
+    if (!orderCode) {
+      res.status(400).json({ message: "Enter a valid Order ID." });
       return;
     }
 
     const existing = await store.findByOrderCode(orderCode);
-    if (!existing || existing.whatsappNormalized !== whatsappNormalized) {
-      res
-        .status(404)
-        .json({ message: "Order not found. Please check your Order ID and WhatsApp number." });
+    const access = receiptOrderAccess(existing, orderCode, req.body?.whatsappNumber);
+    if (!access) {
+      res.status(404).json({ message: "Order not found. Please check your Order ID." });
       return;
     }
 
-    res.json({ order: buildPublicOrder(existing) });
+    const hasPrivateAccess = access === "private";
+    res.json({
+      order: {
+        ...(hasPrivateAccess ? buildPublicOrder(existing) : buildReceiptOrder(existing)),
+        canReplaceReceipt: hasPrivateAccess,
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -231,16 +248,16 @@ app.post("/api/orders/:orderCode/lookup", async (req, res, next) => {
 
 app.post(
   "/api/orders/:orderCode/receipt",
+  (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  },
   upload.single("receipt"),
   async (req, res, next) => {
     try {
-      const orderCode = sanitizeText(req.params.orderCode, 32).toUpperCase();
-      const whatsappNormalized = normalizePhoneDigits(req.body?.whatsappNumber);
-
-      if (!orderCode || whatsappNormalized.length < 9) {
-        res
-          .status(400)
-          .json({ message: "Order ID and matching WhatsApp number are required." });
+      const orderCode = receiptOrderCode(req.params.orderCode);
+      if (!orderCode) {
+        res.status(400).json({ message: "Enter a valid Order ID." });
         return;
       }
 
@@ -258,10 +275,15 @@ app.post(
       }
 
       const existing = await store.findByOrderCode(orderCode);
-      if (!existing || existing.whatsappNormalized !== whatsappNormalized) {
-        res.status(404).json({
-          message: "Order not found. Please check your Order ID and WhatsApp number.",
-        });
+      const access = receiptOrderAccess(existing, orderCode, req.body?.whatsappNumber);
+      if (!access) {
+        res.status(404).json({ message: "Order not found. Please check your Order ID." });
+        return;
+      }
+
+      const hasPrivateAccess = access === "private";
+      if (!hasPrivateAccess && (existing.hasReceipt || existing.status !== "PENDING")) {
+        res.status(409).json({ message: "This order already has a receipt or is closed. Contact us on WhatsApp for help." });
         return;
       }
 
@@ -274,13 +296,21 @@ app.post(
         return;
       }
 
-      await fs.promises.writeFile(targetPath, req.file.buffer);
+      await fs.promises.writeFile(targetPath, req.file.buffer, { flag: "wx" });
       const originalName = sanitizeText(req.file.originalname || storedFilename, 200);
       const updated = await store.attachReceipt(existing.id, {
         filename: storedFilename,
         originalName,
         mimeType: detected.mime,
+        previousFilename: existing.receiptFilename,
+        pendingOnly: !hasPrivateAccess,
       });
+
+      if (!updated) {
+        await fs.promises.unlink(targetPath).catch(() => {});
+        res.status(409).json({ message: "The order changed during upload. Find the order again before retrying." });
+        return;
+      }
 
       if (existing.receiptFilename && existing.receiptFilename !== storedFilename) {
         const oldPath = safeResolveReceiptPath(existing.receiptFilename);
@@ -291,7 +321,10 @@ app.post(
 
       res.json({
         message: "Payment receipt uploaded successfully.",
-        order: buildPublicOrder(updated),
+        order: {
+          ...(hasPrivateAccess ? buildPublicOrder(updated) : buildReceiptOrder(updated)),
+          canReplaceReceipt: hasPrivateAccess,
+        },
       });
     } catch (error) {
       next(error);
@@ -329,6 +362,11 @@ app.get("/api/orders/admin/session", (req, res) => {
   res.json({ authenticated: isAdminRequest(req), engine: store.engine });
 });
 
+app.use("/api/orders/admin", (_req, res, next) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  next();
+});
+
 app.get("/api/orders/admin/list", requireAdmin, async (req, res, next) => {
   try {
     const search = sanitizeText(req.query.search, 120);
@@ -336,7 +374,7 @@ app.get("/api/orders/admin/list", requireAdmin, async (req, res, next) => {
     const studentClass = sanitizeText(req.query.studentClass, 100);
 
     const [orders, stats] = await Promise.all([
-      store.listOrders({ search, status, studentClass }),
+      store.listOrders({ search, status, studentClass, deleted: req.query.deleted === "1" }),
       store.getStats(),
     ]);
 
@@ -380,6 +418,27 @@ app.patch("/api/orders/admin/:id/status", requireAdmin, async (req, res, next) =
   }
 });
 
+app.patch("/api/orders/admin/:id/deletion", requireAdmin, async (req, res, next) => {
+  try {
+    const id = /^[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
+    const deleted = req.body?.deleted;
+    if (!Number.isSafeInteger(id) || typeof deleted !== "boolean") {
+      res.status(400).json({ message: "A valid order ID and deletion state are required." });
+      return;
+    }
+
+    const order = await store.setOrderDeleted(id, deleted);
+    if (!order) {
+      res.status(404).json({ message: "Order not found." });
+      return;
+    }
+
+    res.json({ order });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get("/api/orders/admin/:id/receipt", requireAdmin, async (req, res, next) => {
   try {
     const id = Number.parseInt(String(req.params.id), 10);
@@ -405,7 +464,6 @@ app.get("/api/orders/admin/:id/receipt", requireAdmin, async (req, res, next) =>
       "Content-Disposition",
       `inline; filename="${order.orderCode}-receipt${path.extname(fullPath)}"`
     );
-    res.setHeader("Cache-Control", "private, no-store");
     res.sendFile(fullPath);
   } catch (error) {
     next(error);

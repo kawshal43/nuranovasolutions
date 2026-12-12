@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CONCERT_EVENT,
   CONCERT_ORDER_STATUSES,
@@ -12,6 +12,7 @@ import {
   listAdminOrders,
   loginOrdersAdmin,
   logoutOrdersAdmin,
+  setAdminOrderDeleted,
   updateAdminOrder,
 } from "../lib/concertOrdersApi";
 import { downloadConcertOrderPdf } from "../lib/concertOrderPdf";
@@ -56,7 +57,10 @@ export default function ConcertPaymentAdmin() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [orderFeedback, setOrderFeedback] = useState("");
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
+  const [showDeleted, setShowDeleted] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [classFilter, setClassFilter] = useState("ALL");
@@ -67,6 +71,13 @@ export default function ConcertPaymentAdmin() {
   const [modalStatus, setModalStatus] = useState("PENDING");
   const [modalSaving, setModalSaving] = useState(false);
   const [modalFeedback, setModalFeedback] = useState("");
+  const [orderToDelete, setOrderToDelete] = useState(null);
+  const [deletionPendingId, setDeletionPendingId] = useState(null);
+  const [deletionError, setDeletionError] = useState("");
+  const deleteDialogRef = useRef(null);
+  const pageTabsRef = useRef(null);
+  const deleteTriggerRef = useRef(null);
+  const listRequestVersion = useRef(0);
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -112,37 +123,46 @@ export default function ConcertPaymentAdmin() {
     };
   }, []);
 
-  const fetchOrders = useCallback(async () => {
-    if (!authenticated) return;
-    setLoading(true);
-    setLoadError("");
-    try {
-      const data = await listAdminOrders({
-        search,
-        status: statusFilter,
-        studentClass: classFilter,
-      });
-      setOrders(data.orders || []);
-      setStats(data.stats || null);
-      if (data.engine) setEngine(data.engine);
-    } catch (error) {
-      if (error.status === 401) {
-        setAuthenticated(false);
-      } else {
-        setLoadError(error.message || "Could not load orders.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [authenticated, search, statusFilter, classFilter]);
-
   useEffect(() => {
     if (!authenticated) return;
-    const timer = window.setTimeout(() => {
-      fetchOrders();
+    const request = new AbortController();
+    const version = ++listRequestVersion.current;
+    const timer = window.setTimeout(async () => {
+      if (version !== listRequestVersion.current) return;
+      setLoading(true);
+      setLoadError("");
+      try {
+        const data = await listAdminOrders({
+          search,
+          status: showDeleted ? "ALL" : statusFilter,
+          studentClass: showDeleted ? "ALL" : classFilter,
+          deleted: showDeleted,
+          signal: request.signal,
+        });
+        if (request.signal.aborted || version !== listRequestVersion.current) return;
+        setOrders(data.orders || []);
+        setStats(data.stats || null);
+        if (data.engine) setEngine(data.engine);
+      } catch (error) {
+        if (request.signal.aborted || version !== listRequestVersion.current) return;
+        if (error.status === 401) setAuthenticated(false);
+        else setLoadError(error.message || "Could not load orders.");
+      } finally {
+        if (!request.signal.aborted && version === listRequestVersion.current) {
+          setLoading(false);
+        }
+      }
     }, 180);
-    return () => window.clearTimeout(timer);
-  }, [authenticated, fetchOrders]);
+    return () => {
+      window.clearTimeout(timer);
+      request.abort();
+    };
+  }, [authenticated, search, statusFilter, classFilter, showDeleted, refreshVersion]);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (orderToDelete && dialog && !dialog.open) dialog.showModal();
+  }, [orderToDelete]);
 
   useEffect(() => {
     if (!activeOrder) return;
@@ -154,6 +174,22 @@ export default function ConcertPaymentAdmin() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeOrder]);
+
+  function refreshOrders() {
+    listRequestVersion.current += 1;
+    setRefreshVersion((version) => version + 1);
+  }
+
+  function switchOrderView(deleted) {
+    if (deleted === showDeleted) return;
+    listRequestVersion.current += 1;
+    setShowDeleted(deleted);
+    setSearch("");
+    setOrders([]);
+    setLoading(true);
+    setLoadError("");
+    setOrderFeedback("");
+  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -172,11 +208,17 @@ export default function ConcertPaymentAdmin() {
   }
 
   async function handleLogout() {
+    listRequestVersion.current += 1;
     await logoutOrdersAdmin().catch(() => {});
     setAuthenticated(false);
     setOrders([]);
     setStats(null);
     setActiveOrder(null);
+    setOrderToDelete(null);
+    setShowDeleted(false);
+    setSearch("");
+    setLoadError("");
+    setOrderFeedback("");
   }
 
   async function handleInlineStatusChange(orderId, nextStatus) {
@@ -190,7 +232,7 @@ export default function ConcertPaymentAdmin() {
         setActiveOrder(res.order);
         setModalStatus(res.order.status);
       }
-      fetchOrders();
+      refreshOrders();
     } catch (error) {
       setLoadError(error.message || "Failed to update status.");
     } finally {
@@ -220,11 +262,56 @@ export default function ConcertPaymentAdmin() {
         prev.map((item) => (item.id === res.order.id ? res.order : item))
       );
       setModalFeedback("Saved changes.");
-      fetchOrders();
+      refreshOrders();
     } catch (error) {
       setModalFeedback(error.message || "Could not save changes.");
     } finally {
       setModalSaving(false);
+    }
+  }
+
+  function openDeleteDialog(order, trigger) {
+    deleteTriggerRef.current = trigger;
+    setDeletionError("");
+    setOrderToDelete(order);
+  }
+
+  function closeDeleteDialog(moved = false) {
+    deleteDialogRef.current?.close();
+    setOrderToDelete(null);
+    const target = moved
+      ? pageTabsRef.current?.querySelector('[aria-pressed="true"]')
+      : deleteTriggerRef.current;
+    target?.focus();
+    deleteTriggerRef.current = null;
+  }
+
+  async function handleOrderDeletion(order, deleted) {
+    if (deletionPendingId !== null) return;
+    setDeletionPendingId(order.id);
+    setDeletionError("");
+    setLoadError("");
+    setOrderFeedback("");
+    try {
+      await setAdminOrderDeleted(order.id, deleted);
+      refreshOrders();
+      setOrders((previous) => previous.filter((item) => item.id !== order.id));
+      setOrderFeedback(deleted
+        ? `${order.orderCode} moved to the Recycle Bin.`
+        : `${order.orderCode} restored to Orders.`);
+      if (deleted) closeDeleteDialog(true);
+      else pageTabsRef.current?.querySelector('[aria-pressed="true"]')?.focus();
+    } catch (error) {
+      if (error.status === 401) {
+        closeDeleteDialog();
+        setAuthenticated(false);
+      } else {
+        const message = error.message || "Could not update the order.";
+        if (deleted) setDeletionError(message);
+        else setLoadError(message);
+      }
+    } finally {
+      setDeletionPendingId(null);
     }
   }
 
@@ -322,13 +409,15 @@ export default function ConcertPaymentAdmin() {
             >
               Open Client Form ↗
             </a>
-            <a className="cpa-btn cpa-btn--emerald" href={exportUrl}>
-              Export CSV (Excel)
-            </a>
+            {!showDeleted && (
+              <a className="cpa-btn cpa-btn--emerald" href={exportUrl}>
+                Export CSV (Excel)
+              </a>
+            )}
             <button
               type="button"
               className="cpa-btn cpa-btn--ghost"
-              onClick={fetchOrders}
+              onClick={refreshOrders}
               disabled={loading}
             >
               {loading ? "Refreshing..." : "Refresh"}
@@ -343,7 +432,27 @@ export default function ConcertPaymentAdmin() {
           </div>
         </header>
 
-        {stats && (
+        <nav className="cpa-view-switch" aria-label="Order views" ref={pageTabsRef}>
+          <button
+            type="button"
+            className="cpa-view-button"
+            aria-pressed={!showDeleted}
+            onClick={() => switchOrderView(false)}
+          >
+            Orders
+          </button>
+          <button
+            type="button"
+            className="cpa-view-button"
+            aria-pressed={showDeleted}
+            onClick={() => switchOrderView(true)}
+          >
+            Recycle Bin
+            {stats?.deletedCount > 0 && <span className="cpa-view-count">{stats.deletedCount}</span>}
+          </button>
+        </nav>
+
+        {!showDeleted && stats && (
           <section className="cpa-stats-grid" aria-label="Order metrics">
             <article className="cpa-stat-card">
               <span>Total Orders</span>
@@ -373,40 +482,48 @@ export default function ConcertPaymentAdmin() {
           </section>
         )}
 
-        <section className="cpa-toolbar">
+        <section className={showDeleted ? "cpa-toolbar cpa-toolbar--bin" : "cpa-toolbar"}>
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by Order ID, Student Name, Parent, WhatsApp, Class, Address..."
-            aria-label="Search orders"
+            onChange={(event) => {
+              listRequestVersion.current += 1;
+              setSearch(event.target.value);
+            }}
+            placeholder={showDeleted ? "Search deleted orders by ID or name" : "Search by Order ID, Student Name, Parent, WhatsApp, Class, Address..."}
+            aria-label={showDeleted ? "Search deleted orders" : "Search orders"}
           />
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
-          >
-            <option value="ALL">All Statuses</option>
-            {CONCERT_ORDER_STATUSES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={classFilter}
-            onChange={(e) => setClassFilter(e.target.value)}
-            aria-label="Filter by class"
-          >
-            <option value="ALL">All Classes</option>
-            {(stats?.classes || []).map((cls) => (
-              <option key={cls} value={cls}>
-                {cls}
-              </option>
-            ))}
-          </select>
+          {!showDeleted && (
+            <>
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  listRequestVersion.current += 1;
+                  setStatusFilter(event.target.value);
+                }}
+                aria-label="Filter by status"
+              >
+                <option value="ALL">All Statuses</option>
+                {CONCERT_ORDER_STATUSES.map((s) => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+              <select
+                value={classFilter}
+                onChange={(event) => {
+                  listRequestVersion.current += 1;
+                  setClassFilter(event.target.value);
+                }}
+                aria-label="Filter by class"
+              >
+                <option value="ALL">All Classes</option>
+                {(stats?.classes || []).map((cls) => (
+                  <option key={cls} value={cls}>{cls}</option>
+                ))}
+              </select>
+            </>
+          )}
         </section>
 
         {loadError && (
@@ -414,11 +531,17 @@ export default function ConcertPaymentAdmin() {
             {loadError}
           </div>
         )}
+        {orderFeedback && (
+          <div className="cpa-alert cpa-alert--info" role="status">
+            {orderFeedback}
+          </div>
+        )}
 
-        <section className="cpa-table-wrap">
+        <section className="cpa-table-wrap" aria-label={showDeleted ? "Deleted orders" : "Active orders"}>
           {orders.length === 0 ? (
             <div className="cpa-empty">
-              {loading ? "Loading orders..." : "No orders match your current filters."}
+              {loading ? "Loading orders..." : showDeleted && !search.trim()
+                ? "The Recycle Bin is empty." : "No orders match your current filters."}
             </div>
           ) : (
             <table className="cpa-table">
@@ -431,6 +554,7 @@ export default function ConcertPaymentAdmin() {
                   <th>Total / 50%</th>
                   <th>Receipt</th>
                   <th>Status</th>
+                  {showDeleted && <th>Deleted</th>}
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -445,7 +569,7 @@ export default function ConcertPaymentAdmin() {
                       </td>
                       <td>
                         <strong>{order.fullName}</strong>
-                        <small className="cpa-sub">Class: {order.studentClass}</small>
+                        {order.studentClass && <small className="cpa-sub">Class: {order.studentClass}</small>}
                         <small className="cpa-sub cpa-address">{order.address}</small>
                       </td>
                       <td>
@@ -486,7 +610,7 @@ export default function ConcertPaymentAdmin() {
                         <select
                           className={`cpa-status-select cpa-tone--${statusMeta.tone}`}
                           value={order.status}
-                          disabled={savingId === order.id}
+                          disabled={showDeleted || savingId === order.id}
                           aria-label={`Status for ${order.orderCode}`}
                           onChange={(e) =>
                             handleInlineStatusChange(order.id, e.target.value)
@@ -499,6 +623,7 @@ export default function ConcertPaymentAdmin() {
                           ))}
                         </select>
                       </td>
+                      {showDeleted && <td>{formatShortDate(order.deletedAt)}</td>}
                       <td>
                         <div className="cpa-row-actions">
                           <button
@@ -508,13 +633,36 @@ export default function ConcertPaymentAdmin() {
                           >
                             Details
                           </button>
-                          <button
-                            type="button"
-                            className="cpa-mini-btn"
-                            onClick={() => downloadConcertOrderPdf(order)}
-                          >
-                            PDF
-                          </button>
+                          {showDeleted ? (
+                            <button
+                              type="button"
+                              className="cpa-mini-btn cpa-mini-btn--restore"
+                              aria-label={`Restore ${order.orderCode}`}
+                              disabled={deletionPendingId !== null}
+                              onClick={() => handleOrderDeletion(order, false)}
+                            >
+                              {deletionPendingId === order.id ? "Restoring..." : "Restore"}
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="cpa-mini-btn"
+                                onClick={() => downloadConcertOrderPdf(order)}
+                              >
+                                PDF
+                              </button>
+                              <button
+                                type="button"
+                                className="cpa-mini-btn cpa-mini-btn--danger"
+                                aria-label={`Delete ${order.orderCode}`}
+                                disabled={deletionPendingId !== null}
+                                onClick={(event) => openDeleteDialog(order, event.currentTarget)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -525,6 +673,45 @@ export default function ConcertPaymentAdmin() {
           )}
         </section>
       </div>
+
+      {orderToDelete && (
+        <dialog
+          className="cpa-delete-dialog"
+          ref={deleteDialogRef}
+          aria-labelledby="cpa-delete-title"
+          aria-describedby="cpa-delete-description"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (deletionPendingId === null) closeDeleteDialog();
+          }}
+        >
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            handleOrderDeletion(orderToDelete, true);
+          }}>
+            <h2 id="cpa-delete-title">Delete {orderToDelete.orderCode}?</h2>
+            <p id="cpa-delete-description">
+              {orderToDelete.fullName}&rsquo;s order will move to the Recycle Bin. You can restore it later.
+            </p>
+            {deletionError && (
+              <div className="cpa-alert cpa-alert--error" role="alert">{deletionError}</div>
+            )}
+            <div className="cpa-modal-actions">
+              <button
+                type="button"
+                className="cpa-btn cpa-btn--ghost"
+                onClick={() => closeDeleteDialog()}
+                disabled={deletionPendingId !== null}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="cpa-btn cpa-btn--danger" disabled={deletionPendingId !== null}>
+                {deletionPendingId === null ? "Move to Recycle Bin" : "Moving..."}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
 
       {activeOrder && (
         <div
@@ -541,7 +728,8 @@ export default function ConcertPaymentAdmin() {
               <div>
                 <span className="cpa-order-code">{activeOrder.orderCode}</span>
                 <h2 id="cpa-modal-title">
-                  {activeOrder.fullName} — {activeOrder.studentClass}
+                  {activeOrder.fullName}
+                  {activeOrder.studentClass && ` — ${activeOrder.studentClass}`}
                 </h2>
               </div>
               <button
@@ -557,6 +745,12 @@ export default function ConcertPaymentAdmin() {
             <div className="cpa-modal-body">
               <div className="cpa-modal-details">
                 <dl>
+                  {activeOrder.deletedAt && (
+                    <div>
+                      <dt>Moved to Recycle Bin</dt>
+                      <dd>{formatShortDate(activeOrder.deletedAt)}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Parent Name</dt>
                     <dd>{activeOrder.parentName}</dd>
@@ -594,52 +788,63 @@ export default function ConcertPaymentAdmin() {
                   </div>
                 </dl>
 
-                <form className="cpa-modal-form" onSubmit={handleModalSave}>
-                  <label>
-                    <span>Order Status</span>
-                    <select
-                      value={modalStatus}
-                      onChange={(e) => setModalStatus(e.target.value)}
-                    >
-                      {CONCERT_ORDER_STATUSES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                {activeOrder.deletedAt ? (
+                  modalNotes && (
+                    <dl>
+                      <div>
+                        <dt>Admin Notes</dt>
+                        <dd>{modalNotes}</dd>
+                      </div>
+                    </dl>
+                  )
+                ) : (
+                  <form className="cpa-modal-form" onSubmit={handleModalSave}>
+                    <label>
+                      <span>Order Status</span>
+                      <select
+                        value={modalStatus}
+                        onChange={(e) => setModalStatus(e.target.value)}
+                      >
+                        {CONCERT_ORDER_STATUSES.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
 
-                  <label>
-                    <span>Admin Notes (e.g. Photo File Numbers / Payment Ref)</span>
-                    <textarea
-                      rows={3}
-                      value={modalNotes}
-                      onChange={(e) => setModalNotes(e.target.value)}
-                      placeholder="Add photo file numbers, transfer reference, delivery notes..."
-                    />
-                  </label>
+                    <label>
+                      <span>Admin Notes (e.g. Photo File Numbers / Payment Ref)</span>
+                      <textarea
+                        rows={3}
+                        value={modalNotes}
+                        onChange={(e) => setModalNotes(e.target.value)}
+                        placeholder="Add photo file numbers, transfer reference, delivery notes..."
+                      />
+                    </label>
 
-                  {modalFeedback && (
-                    <div className="cpa-alert cpa-alert--info">{modalFeedback}</div>
-                  )}
+                    {modalFeedback && (
+                      <div className="cpa-alert cpa-alert--info">{modalFeedback}</div>
+                    )}
 
-                  <div className="cpa-modal-actions">
-                    <button
-                      type="submit"
-                      className="cpa-btn cpa-btn--primary"
-                      disabled={modalSaving}
-                    >
-                      {modalSaving ? "Saving..." : "Save Changes"}
-                    </button>
-                    <button
-                      type="button"
-                      className="cpa-btn cpa-btn--ghost"
-                      onClick={() => downloadConcertOrderPdf(activeOrder)}
-                    >
-                      Download PDF
-                    </button>
-                  </div>
-                </form>
+                    <div className="cpa-modal-actions">
+                      <button
+                        type="submit"
+                        className="cpa-btn cpa-btn--primary"
+                        disabled={modalSaving}
+                      >
+                        {modalSaving ? "Saving..." : "Save Changes"}
+                      </button>
+                      <button
+                        type="button"
+                        className="cpa-btn cpa-btn--ghost"
+                        onClick={() => downloadConcertOrderPdf(activeOrder)}
+                      >
+                        Download PDF
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
 
               <div className="cpa-modal-receipt">
@@ -672,8 +877,10 @@ export default function ConcertPaymentAdmin() {
                   </>
                 ) : (
                   <div className="cpa-receipt-empty">
-                    No receipt uploaded yet. Parent can upload at{" "}
-                    <code>/payment</code> or send via WhatsApp.
+                    No receipt uploaded yet.
+                    {!activeOrder.deletedAt && (
+                      <> Parent can upload at <code>/payment</code> or send via WhatsApp.</>
+                    )}
                   </div>
                 )}
               </div>

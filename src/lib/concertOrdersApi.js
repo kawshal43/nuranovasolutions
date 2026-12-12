@@ -40,18 +40,17 @@ export function createConcertOrder(payload) {
   });
 }
 
-export function lookupConcertOrder(orderCode, whatsappNumber) {
+export function lookupConcertOrder(orderCode) {
   const safeCode = encodeURIComponent(String(orderCode || "").trim().toUpperCase());
   return requestJson(`/api/orders/${safeCode}/lookup`, {
     method: "POST",
-    body: { whatsappNumber },
   });
 }
 
-export async function uploadConcertReceipt(orderCode, whatsappNumber, file) {
+export async function uploadConcertReceipt(orderCode, file, whatsappNumber) {
   const safeCode = encodeURIComponent(String(orderCode || "").trim().toUpperCase());
   const formData = new FormData();
-  formData.append("whatsappNumber", whatsappNumber);
+  if (whatsappNumber) formData.append("whatsappNumber", whatsappNumber);
   formData.append("receipt", file);
 
   const response = await fetch(`${ORDERS_API_BASE}/api/orders/${safeCode}/receipt`, {
@@ -89,8 +88,11 @@ function buildFilterQuery(filters = {}) {
 }
 
 export function listAdminOrders(filters = {}) {
-  return requestJson(`/api/orders/admin/list${buildFilterQuery(filters)}`, {
+  const query = buildFilterQuery(filters);
+  const deleted = filters.deleted ? `${query ? "&" : "?"}deleted=1` : "";
+  return requestJson(`/api/orders/admin/list${query}${deleted}`, {
     method: "GET",
+    signal: filters.signal,
   });
 }
 
@@ -98,6 +100,13 @@ export function updateAdminOrder(id, body) {
   return requestJson(`/api/orders/admin/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
     body,
+  });
+}
+
+export function setAdminOrderDeleted(id, deleted) {
+  return requestJson(`/api/orders/admin/${encodeURIComponent(id)}/deletion`, {
+    method: "PATCH",
+    body: { deleted },
   });
 }
 

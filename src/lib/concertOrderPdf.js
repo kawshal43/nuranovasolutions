@@ -176,7 +176,7 @@ export async function downloadConcertOrderPdf(order) {
 
   ctx.fillStyle = "#ffffff";
   ctx.font = `800 72px ${FONT_STACK}`;
-  ctx.fillText(String(order.orderCode || "-"), M + 38, y + 66);
+  ctx.fillText(String(order.orderCode || "-"), M + 38, y + 66, CW * 0.55);
 
   ctx.textAlign = "right";
   ctx.fillStyle = "#cbd5e1";
@@ -203,7 +203,6 @@ export async function downloadConcertOrderPdf(order) {
     ["Student Full Name", String(order.fullName || "-")],
     ["Parent Name", String(order.parentName || "-")],
     ["WhatsApp Number", String(order.whatsappNumber || "-")],
-    ["Class", String(order.studentClass || "-")],
     ["Address", String(order.address || "-")],
     ["Frame Size", String(order.frameSizeLabel || "-")],
     ["Image Count", `${order.imageCount} ${order.imageCount === 1 ? "photo" : "photos"}`],
