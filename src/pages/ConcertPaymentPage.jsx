@@ -22,7 +22,6 @@ const EMPTY_FORM = {
   parentName: "",
   whatsappNumber: "",
   address: "",
-  studentClass: "",
   frameSizeId: "",
   imageCount: "1",
 };
@@ -44,9 +43,7 @@ export default function ConcertPaymentPage() {
   const [inlineUploadErr, setInlineUploadErr] = useState("");
   const inlineInputRef = useRef(null);
 
-  // Tab 2: Upload receipt later using Order ID + WhatsApp
   const [lookupCode, setLookupCode] = useState("");
-  const [lookupPhone, setLookupPhone] = useState("");
   const [lookupPending, setLookupPending] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [lookedUpOrder, setLookedUpOrder] = useState(null);
@@ -141,7 +138,6 @@ export default function ConcertPaymentPage() {
         parentName: form.parentName.trim(),
         whatsappNumber: form.whatsappNumber.trim(),
         address: form.address.trim(),
-        studentClass: form.studentClass.trim(),
         frameSizeId: form.frameSizeId,
         imageCount: Number.parseInt(form.imageCount, 10) || 1,
       });
@@ -176,8 +172,8 @@ export default function ConcertPaymentPage() {
     try {
       const result = await uploadConcertReceipt(
         confirmedOrder.orderCode,
-        confirmedOrder.whatsappNumber,
-        inlineFile
+        inlineFile,
+        confirmedOrder.whatsappNumber
       );
       setConfirmedOrder(result.order);
       setInlineFile(null);
@@ -199,14 +195,17 @@ export default function ConcertPaymentPage() {
     setLookupError("");
     setLaterUploadMsg("");
     setLaterUploadErr("");
+    setLookedUpOrder(null);
+    setLaterFile(null);
     setLookupPending(true);
     try {
-      const result = await lookupConcertOrder(lookupCode, lookupPhone);
+      const result = await lookupConcertOrder(lookupCode);
       setLookedUpOrder(result.order);
-    } catch {
-      setLookedUpOrder(null);
+    } catch (error) {
       setLookupError(
-        "Order එක හමු නොවීය. කරුණාකර ඔබේ Order ID එක සහ WhatsApp Number එක නිවැරදිදැයි පරීක්ෂා කරන්න."
+        error.status === 404
+          ? "Order එක හමු නොවීය. කරුණාකර PDF පත්‍රිකාවේ Order ID එක පරීක්ෂා කරන්න."
+          : error.message || "Order එක පරීක්ෂා කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න."
       );
     } finally {
       setLookupPending(false);
@@ -223,11 +222,7 @@ export default function ConcertPaymentPage() {
     setLaterUploadErr("");
     setLaterUploadMsg("");
     try {
-      const result = await uploadConcertReceipt(
-        lookedUpOrder.orderCode,
-        lookupPhone,
-        laterFile
-      );
+      const result = await uploadConcertReceipt(lookedUpOrder.orderCode, laterFile);
       setLookedUpOrder(result.order);
       setLaterFile(null);
       if (laterInputRef.current) laterInputRef.current.value = "";
@@ -255,6 +250,10 @@ export default function ConcertPaymentPage() {
 
   const confirmedStatus = confirmedOrder ? getOrderStatusMeta(confirmedOrder.status) : null;
   const lookedUpStatus = lookedUpOrder ? getOrderStatusMeta(lookedUpOrder.status) : null;
+  const canUploadLater = lookedUpOrder && (
+    lookedUpOrder.canReplaceReceipt ||
+    (!lookedUpOrder.hasReceipt && lookedUpOrder.status === "PENDING")
+  );
 
   return (
     <main className="cp-page">
@@ -356,38 +355,21 @@ export default function ConcertPaymentPage() {
                 </label>
               </div>
 
-              <div className="cp-grid-2">
-                <label className="cp-field">
-                  <span>
-                    WhatsApp Number <b>*</b>
-                  </span>
-                  <input
-                    type="tel"
-                    name="whatsappNumber"
-                    required
-                    maxLength={32}
-                    autoComplete="tel"
-                    value={form.whatsappNumber}
-                    onChange={handleFieldChange}
-                    placeholder="උදා: 077 123 4567"
-                  />
-                </label>
-
-                <label className="cp-field">
-                  <span>
-                    Class <b>*</b>
-                  </span>
-                  <input
-                    type="text"
-                    name="studentClass"
-                    required
-                    maxLength={100}
-                    value={form.studentClass}
-                    onChange={handleFieldChange}
-                    placeholder="උදා: LKG / UKG / Class A"
-                  />
-                </label>
-              </div>
+              <label className="cp-field">
+                <span>
+                  WhatsApp Number <b>*</b>
+                </span>
+                <input
+                  type="tel"
+                  name="whatsappNumber"
+                  required
+                  maxLength={32}
+                  autoComplete="tel"
+                  value={form.whatsappNumber}
+                  onChange={handleFieldChange}
+                  placeholder="උදා: 077 123 4567"
+                />
+              </label>
 
               <label className="cp-field">
                 <span>
@@ -582,10 +564,6 @@ export default function ConcertPaymentPage() {
                     <dd>{confirmedOrder.whatsappNumber}</dd>
                   </div>
                   <div>
-                    <dt>Class</dt>
-                    <dd>{confirmedOrder.studentClass}</dd>
-                  </div>
-                  <div>
                     <dt>Address</dt>
                     <dd>{confirmedOrder.address}</dd>
                   </div>
@@ -716,40 +694,32 @@ export default function ConcertPaymentPage() {
             <div className="cp-card-head">
               <h2 id="cp-receipt-heading">Upload Payment Receipt</h2>
               <p>
-                ඔබ කලින් Order එක දමා ඇත්නම්, ඔබේ <strong>Order ID</strong> එක (උදා:{" "}
-                <code>RS-0001</code>) සහ Order එකට ලබා දුන් <strong>WhatsApp Number</strong>{" "}
-                එක ඇතුළත් කර ඔබේ Bank Receipt එක මෙතැනින් Upload කරන්න.
+                ඔබේ PDF පත්‍රිකාවේ ඇති <strong>Order ID</strong> එක ඇතුළත් කර Bank Receipt එක Upload කරන්න.
               </p>
             </div>
 
             <form className="cp-form" onSubmit={handleLookupSubmit}>
-              <div className="cp-grid-2">
-                <label className="cp-field">
-                  <span>
-                    Order ID <b>*</b>
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={lookupCode}
-                    onChange={(e) => setLookupCode(e.target.value)}
-                    placeholder="උදා: RS-0001"
-                  />
-                </label>
-
-                <label className="cp-field">
-                  <span>
-                    WhatsApp Number <b>*</b>
-                  </span>
-                  <input
-                    type="tel"
-                    required
-                    value={lookupPhone}
-                    onChange={(e) => setLookupPhone(e.target.value)}
-                    placeholder="උදා: 077 123 4567"
-                  />
-                </label>
-              </div>
+              <label className="cp-field">
+                <span>
+                  Order ID <b>*</b>
+                </span>
+                <input
+                  type="text"
+                  required
+                  maxLength={32}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  disabled={lookupPending || laterUploading}
+                  value={lookupCode}
+                  onChange={(event) => {
+                    setLookupCode(event.target.value);
+                    setLookedUpOrder(null);
+                    setLaterFile(null);
+                    setLookupError("");
+                  }}
+                  placeholder="PDF පත්‍රිකාවේ Order ID එක"
+                />
+              </label>
 
               {lookupError && (
                 <div className="cp-alert cp-alert--error" role="alert">
@@ -760,7 +730,7 @@ export default function ConcertPaymentPage() {
               <button
                 type="submit"
                 className="cp-btn cp-btn--primary"
-                disabled={lookupPending}
+                disabled={lookupPending || laterUploading}
               >
                 {lookupPending ? "Order එක පරීක්ෂා කරමින්..." : "Find My Order"}
               </button>
@@ -771,9 +741,7 @@ export default function ConcertPaymentPage() {
                 <div className="cp-subcard-head">
                   <div>
                     <span className="cp-lookup-code">{lookedUpOrder.orderCode}</span>
-                    <h3>
-                      {lookedUpOrder.fullName} ({lookedUpOrder.studentClass})
-                    </h3>
+                    {lookedUpOrder.fullName && <h3>{lookedUpOrder.fullName}</h3>}
                   </div>
                   <span className={`cp-status-pill cp-status--${lookedUpStatus.tone}`}>
                     {lookedUpStatus.label}
@@ -801,30 +769,33 @@ export default function ConcertPaymentPage() {
 
                 {lookedUpOrder.hasReceipt && (
                   <div className="cp-alert cp-alert--info">
-                    මෙම Order එක සඳහා කලින් Receipt එකක් (
-                    <strong>{lookedUpOrder.receiptOriginalName}</strong>) Upload කර ඇත.
-                    අලුත් file එකක් Upload කළහොත් පරණ එක වෙනුවට අලුත් එක save වේ.
+                    මෙම Order එක සඳහා කලින් Receipt එකක් Upload කර ඇත.
+                    {canUploadLater && " අලුත් file එකක් Upload කළහොත් පරණ එක වෙනුවට අලුත් එක save වේ."}
                   </div>
                 )}
 
-                <form className="cp-upload-form" onSubmit={handleLaterReceiptUpload}>
-                  <input
-                    ref={laterInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={(e) => {
-                      setLaterFile(e.target.files?.[0] || null);
-                      setLaterUploadErr("");
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    className="cp-btn cp-btn--primary"
-                    disabled={laterUploading || !laterFile}
-                  >
-                    {laterUploading ? "Upload වෙමින්..." : "Upload Bank Receipt"}
-                  </button>
-                </form>
+                {canUploadLater && (
+                  <form className="cp-upload-form" onSubmit={handleLaterReceiptUpload}>
+                    <input
+                      ref={laterInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      aria-label="Bank receipt file"
+                      disabled={laterUploading}
+                      onChange={(e) => {
+                        setLaterFile(e.target.files?.[0] || null);
+                        setLaterUploadErr("");
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="cp-btn cp-btn--primary"
+                      disabled={laterUploading || !laterFile}
+                    >
+                      {laterUploading ? "Upload වෙමින්..." : "Upload Bank Receipt"}
+                    </button>
+                  </form>
+                )}
 
                 {laterUploadMsg && (
                   <div className="cp-alert cp-alert--success">{laterUploadMsg}</div>
@@ -836,13 +807,16 @@ export default function ConcertPaymentPage() {
                 )}
 
                 <div className="cp-lookup-actions">
-                  <button
-                    type="button"
-                    className="cp-btn cp-btn--secondary"
-                    onClick={() => handlePdfDownload(lookedUpOrder)}
-                  >
-                    Download PDF Slip
-                  </button>
+                  {lookedUpOrder.fullName && (
+                    <button
+                      type="button"
+                      className="cp-btn cp-btn--secondary"
+                      disabled={pdfDownloading}
+                      onClick={() => handlePdfDownload(lookedUpOrder)}
+                    >
+                      Download PDF Slip
+                    </button>
+                  )}
                   <a
                     className="cp-btn cp-btn--whatsapp"
                     href={buildConcertWhatsAppUrl(lookedUpOrder)}

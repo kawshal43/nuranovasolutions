@@ -71,6 +71,11 @@ Expected: `{"ok":true,"engine":"sqlite"}` — service now appears in **VPS Manag
 Edit `/etc/nginx/sites-available/nuranova` and paste `deploy/nginx-orders-snippet.conf` **right above** `location /api/`:
 
 ```nginx
+    # Route order creation internally so the browser keeps the POST body.
+    location = /api/orders {
+        rewrite ^ /api/orders/ last;
+    }
+
     location /api/orders/ {
         client_max_body_size 10M;
         proxy_pass http://127.0.0.1:4100;
@@ -86,6 +91,12 @@ Test and reload Nginx:
 
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
+```
+
+Verify the slashless order endpoint with an empty JSON body. The expected result is HTTP 400 with the API validation message. It creates no order.
+
+```bash
+curl -i https://nuranova.lk/api/orders -H 'Content-Type: application/json' --data '{}'
 ```
 
 ---

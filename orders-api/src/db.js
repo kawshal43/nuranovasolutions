@@ -5,8 +5,8 @@ import {
   DATA_DIR,
   DATABASE_URL,
   HAS_CUSTOM_SQLITE_PATH,
+  ORDER_PREFIX,
   SQLITE_PATH,
-  formatOrderCode,
 } from "./config.js";
 
 function mapRow(row) {
@@ -36,6 +36,7 @@ function mapRow(row) {
     adminNotes: row.admin_notes || "",
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
+    deletedAt: row.deleted_at ? new Date(row.deleted_at).toISOString() : null,
   };
 }
 
@@ -59,6 +60,18 @@ function buildPublicOrder(order) {
     receiptOriginalName: order.receiptOriginalName,
     receiptUploadedAt: order.receiptUploadedAt,
     createdAt: order.createdAt,
+  };
+}
+
+function buildReceiptOrder(order) {
+  return {
+    orderCode: order.orderCode,
+    frameSizeLabel: order.frameSizeLabel,
+    imageCount: order.imageCount,
+    totalAmount: order.totalAmount,
+    halfPaymentAmount: order.halfPaymentAmount,
+    status: order.status,
+    hasReceipt: order.hasReceipt,
   };
 }
 
@@ -97,8 +110,12 @@ class PostgresStore {
         receipt_uploaded_at TIMESTAMPTZ,
         admin_notes TEXT NOT NULL DEFAULT '',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        deleted_at TIMESTAMPTZ
       );
+      ALTER TABLE concert_orders ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+      CREATE INDEX IF NOT EXISTS idx_concert_orders_deleted_at ON concert_orders (deleted_at)
+        WHERE deleted_at IS NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_concert_orders_status ON concert_orders (status);
       CREATE INDEX IF NOT EXISTS idx_concert_orders_class ON concert_orders (student_class);
       CREATE INDEX IF NOT EXISTS idx_concert_orders_created_at ON concert_orders (created_at DESC);
@@ -106,55 +123,43 @@ class PostgresStore {
   }
 
   async createOrder(data) {
-    const client = await this.pool.connect();
-    try {
-      await client.query("BEGIN");
-      const idRes = await client.query(
-        "SELECT nextval(pg_get_serial_sequence('concert_orders', 'id')) AS next_id"
-      );
-      const nextId = Number(idRes.rows[0].next_id);
-      const orderCode = formatOrderCode(nextId);
-
-      const insertRes = await client.query(
-        `
-        INSERT INTO concert_orders (
-          id, order_code, full_name, parent_name, whatsapp_number, whatsapp_normalized,
-          address, student_class, frame_size_id, frame_size_label,
-          image_count, unit_price, total_amount, half_payment_amount, status
-        )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'PENDING')
-        RETURNING *
-        `,
-        [
-          nextId,
-          orderCode,
-          data.fullName,
-          data.parentName,
-          data.whatsappNumber,
-          data.whatsappNormalized,
-          data.address,
-          data.studentClass,
-          data.frameSizeId,
-          data.frameSizeLabel,
-          data.imageCount,
-          data.unitPrice,
-          data.totalAmount,
-          data.halfPaymentAmount,
-        ]
-      );
-      await client.query("COMMIT");
-      return mapRow(insertRes.rows[0]);
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+    const result = await this.pool.query(
+      `
+      WITH next_order AS (
+        SELECT nextval(pg_get_serial_sequence('concert_orders', 'id')) AS id
+      )
+      INSERT INTO concert_orders (
+        id, order_code, full_name, parent_name, whatsapp_number, whatsapp_normalized,
+        address, student_class, frame_size_id, frame_size_label,
+        image_count, unit_price, total_amount, half_payment_amount, status
+      )
+      SELECT id, $1::text || '-' || LPAD(id::text, GREATEST(3, LENGTH(id::text)), '0'),
+        $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'PENDING'
+      FROM next_order
+      RETURNING *
+      `,
+      [
+        ORDER_PREFIX,
+        data.fullName,
+        data.parentName,
+        data.whatsappNumber,
+        data.whatsappNormalized,
+        data.address,
+        data.studentClass,
+        data.frameSizeId,
+        data.frameSizeLabel,
+        data.imageCount,
+        data.unitPrice,
+        data.totalAmount,
+        data.halfPaymentAmount,
+      ]
+    );
+    return mapRow(result.rows[0]);
   }
 
   async findByOrderCode(orderCode) {
     const res = await this.pool.query(
-      "SELECT * FROM concert_orders WHERE UPPER(order_code) = UPPER($1) LIMIT 1",
+      "SELECT * FROM concert_orders WHERE UPPER(order_code) = UPPER($1) AND deleted_at IS NULL LIMIT 1",
       [orderCode]
     );
     return res.rows[0]
@@ -170,7 +175,7 @@ class PostgresStore {
     return mapRow(res.rows[0]);
   }
 
-  async attachReceipt(id, { filename, originalName, mimeType }) {
+  async attachReceipt(id, { filename, originalName, mimeType, previousFilename, pendingOnly }) {
     const res = await this.pool.query(
       `
       UPDATE concert_orders
@@ -181,15 +186,18 @@ class PostgresStore {
           status = CASE WHEN status = 'PENDING' THEN 'SLIP_UPLOADED' ELSE status END,
           updated_at = NOW()
       WHERE id = $1
+        AND deleted_at IS NULL
+        AND receipt_filename IS NOT DISTINCT FROM $5
+        AND (NOT $6 OR status = 'PENDING')
       RETURNING *
       `,
-      [id, filename, originalName, mimeType]
+      [id, filename, originalName, mimeType, previousFilename, pendingOnly]
     );
     return mapRow(res.rows[0]);
   }
 
-  async listOrders({ search = "", status = "", studentClass = "" } = {}) {
-    const conditions = [];
+  async listOrders({ search = "", status = "", studentClass = "", deleted = false } = {}) {
+    const conditions = [deleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
     const params = [];
 
     if (status && status !== "ALL") {
@@ -210,16 +218,17 @@ class PostgresStore {
       );
     }
 
-    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const sort = deleted ? "deleted_at DESC, id DESC" : "created_at DESC, id DESC";
     const res = await this.pool.query(
-      `SELECT * FROM concert_orders ${whereClause} ORDER BY created_at DESC, id DESC`,
+      `SELECT * FROM concert_orders WHERE ${conditions.join(" AND ")} ORDER BY ${sort}`,
       params
     );
     return res.rows.map(mapRow);
   }
 
   async getStats() {
-    const res = await this.pool.query(`
+    const [res, classesRes, deletedRes] = await Promise.all([
+      this.pool.query(`
       SELECT
         COUNT(*)::int AS total_orders,
         COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending_count,
@@ -230,13 +239,17 @@ class PostgresStore {
         COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN half_payment_amount ELSE 0 END), 0)::bigint AS expected_advance,
         COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN image_count ELSE 0 END), 0)::int AS total_frames
       FROM concert_orders
-    `);
+      WHERE deleted_at IS NULL
+    `),
+      this.pool.query(
+        "SELECT DISTINCT student_class FROM concert_orders WHERE deleted_at IS NULL ORDER BY student_class ASC"
+      ),
+      this.pool.query("SELECT COUNT(*) AS total FROM concert_orders WHERE deleted_at IS NOT NULL"),
+    ]);
     const row = res.rows[0];
-    const classesRes = await this.pool.query(
-      "SELECT DISTINCT student_class FROM concert_orders ORDER BY student_class ASC"
-    );
     return {
       totalOrders: Number(row.total_orders || 0),
+      deletedCount: Number(deletedRes.rows[0].total),
       pendingCount: Number(row.pending_count || 0),
       slipUploadedCount: Number(row.slip_uploaded_count || 0),
       confirmedCount: Number(row.confirmed_count || 0),
@@ -256,11 +269,23 @@ class PostgresStore {
           admin_notes = COALESCE($3, admin_notes),
           updated_at = NOW()
       WHERE id = $1
+        AND deleted_at IS NULL
       RETURNING *
       `,
       [id, status ?? null, adminNotes ?? null]
     );
     return mapRow(res.rows[0]);
+  }
+
+  async setOrderDeleted(id, deleted) {
+    const res = await this.pool.query(
+      `UPDATE concert_orders
+       SET deleted_at = ${deleted ? "NOW()" : "NULL"}, updated_at = NOW()
+       WHERE id = $1 AND ${deleted ? "deleted_at IS NULL" : "deleted_at IS NOT NULL"}
+       RETURNING *`,
+      [id]
+    );
+    return res.rows[0] ? mapRow(res.rows[0]) : this.findById(id);
   }
 
   async ping() {
@@ -309,65 +334,61 @@ class SqliteStore {
         receipt_uploaded_at TEXT,
         admin_notes TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
       );
       CREATE INDEX IF NOT EXISTS idx_concert_orders_status ON concert_orders (status);
       CREATE INDEX IF NOT EXISTS idx_concert_orders_class ON concert_orders (student_class);
       CREATE INDEX IF NOT EXISTS idx_concert_orders_created_at ON concert_orders (created_at DESC);
     `);
-  }
-
-  async createOrder(data) {
-    const now = new Date().toISOString();
-    const tempCode = `TMP-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      const insertStmt = this.db.prepare(`
-        INSERT INTO concert_orders (
-          order_code, full_name, parent_name, whatsapp_number, whatsapp_normalized,
-          address, student_class, frame_size_id, frame_size_label,
-          image_count, unit_price, total_amount, half_payment_amount, status,
-          admin_notes, created_at, updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', '', ?, ?)
+      const columns = this.db.prepare("PRAGMA table_info(concert_orders)").all();
+      if (!columns.some((column) => column.name === "deleted_at")) {
+        this.db.exec("ALTER TABLE concert_orders ADD COLUMN deleted_at TEXT");
+      }
+      this.db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_concert_orders_deleted_at ON concert_orders (deleted_at)
+          WHERE deleted_at IS NOT NULL;
+        COMMIT;
       `);
-      const info = insertStmt.run(
-        tempCode,
-        data.fullName,
-        data.parentName,
-        data.whatsappNumber,
-        data.whatsappNormalized,
-        data.address,
-        data.studentClass,
-        data.frameSizeId,
-        data.frameSizeLabel,
-        data.imageCount,
-        data.unitPrice,
-        data.totalAmount,
-        data.halfPaymentAmount,
-        now,
-        now
-      );
-      const id = Number(info.lastInsertRowid);
-      const orderCode = formatOrderCode(id);
-      this.db
-        .prepare("UPDATE concert_orders SET order_code = ? WHERE id = ?")
-        .run(orderCode, id);
-      const row = this.db
-        .prepare("SELECT * FROM concert_orders WHERE id = ?")
-        .get(id);
-      this.db.exec("COMMIT");
-      return mapRow(row);
     } catch (error) {
       this.db.exec("ROLLBACK");
       throw error;
     }
   }
 
+  async createOrder(data) {
+    const now = new Date().toISOString();
+    const row = this.db
+      .prepare(`
+        WITH next_order AS (
+          SELECT MAX(
+            COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'concert_orders'), 0),
+            COALESCE((SELECT MAX(id) FROM concert_orders), 0)
+          ) + 1 AS id
+        )
+        INSERT INTO concert_orders (
+          id, order_code, full_name, parent_name, whatsapp_number, whatsapp_normalized,
+          address, student_class, frame_size_id, frame_size_label,
+          image_count, unit_price, total_amount, half_payment_amount, status,
+          admin_notes, created_at, updated_at
+        )
+        SELECT id, printf('%s-%03d', @prefix, id),
+          @fullName, @parentName, @whatsappNumber, @whatsappNormalized,
+          @address, @studentClass, @frameSizeId, @frameSizeLabel,
+          @imageCount, @unitPrice, @totalAmount, @halfPaymentAmount,
+          'PENDING', '', @now, @now
+        FROM next_order
+        RETURNING *
+      `)
+      .get({ ...data, prefix: ORDER_PREFIX, now });
+    return mapRow(row);
+  }
+
   async findByOrderCode(orderCode) {
     const row = this.db
-      .prepare("SELECT * FROM concert_orders WHERE UPPER(order_code) = UPPER(?) LIMIT 1")
+      .prepare("SELECT * FROM concert_orders WHERE UPPER(order_code) = UPPER(?) AND deleted_at IS NULL LIMIT 1")
       .get(orderCode);
     return row ? { ...mapRow(row), whatsappNormalized: row.whatsapp_normalized } : null;
   }
@@ -379,9 +400,9 @@ class SqliteStore {
     return mapRow(row);
   }
 
-  async attachReceipt(id, { filename, originalName, mimeType }) {
+  async attachReceipt(id, { filename, originalName, mimeType, previousFilename, pendingOnly }) {
     const now = new Date().toISOString();
-    this.db
+    const row = this.db
       .prepare(
         `
         UPDATE concert_orders
@@ -392,14 +413,18 @@ class SqliteStore {
             status = CASE WHEN status = 'PENDING' THEN 'SLIP_UPLOADED' ELSE status END,
             updated_at = ?
         WHERE id = ?
+          AND deleted_at IS NULL
+          AND receipt_filename IS ?
+          AND (? = 0 OR status = 'PENDING')
+        RETURNING *
         `
       )
-      .run(filename, originalName, mimeType, now, now, id);
-    return this.findById(id);
+      .get(filename, originalName, mimeType, now, now, id, previousFilename, Number(pendingOnly));
+    return mapRow(row);
   }
 
-  async listOrders({ search = "", status = "", studentClass = "" } = {}) {
-    const conditions = [];
+  async listOrders({ search = "", status = "", studentClass = "", deleted = false } = {}) {
+    const conditions = [deleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
     const params = [];
 
     if (status && status !== "ALL") {
@@ -420,9 +445,9 @@ class SqliteStore {
       params.push(pattern, pattern, pattern, pattern, pattern, pattern);
     }
 
-    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const sort = deleted ? "deleted_at DESC, id DESC" : "created_at DESC, id DESC";
     const rows = this.db
-      .prepare(`SELECT * FROM concert_orders ${whereClause} ORDER BY created_at DESC, id DESC`)
+      .prepare(`SELECT * FROM concert_orders WHERE ${conditions.join(" AND ")} ORDER BY ${sort}`)
       .all(...params);
     return rows.map(mapRow);
   }
@@ -441,18 +466,20 @@ class SqliteStore {
           COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN half_payment_amount ELSE 0 END), 0) AS expected_advance,
           COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN image_count ELSE 0 END), 0) AS total_frames
         FROM concert_orders
+        WHERE deleted_at IS NULL
         `
       )
       .get();
 
     const classes = this.db
-      .prepare("SELECT DISTINCT student_class FROM concert_orders ORDER BY student_class ASC")
+      .prepare("SELECT DISTINCT student_class FROM concert_orders WHERE deleted_at IS NULL ORDER BY student_class ASC")
       .all()
       .map((r) => r.student_class)
       .filter(Boolean);
 
     return {
       totalOrders: Number(row.total_orders || 0),
+      deletedCount: this.db.prepare("SELECT COUNT(*) AS total FROM concert_orders WHERE deleted_at IS NOT NULL").get().total,
       pendingCount: Number(row.pending_count || 0),
       slipUploadedCount: Number(row.slip_uploaded_count || 0),
       confirmedCount: Number(row.confirmed_count || 0),
@@ -466,7 +493,7 @@ class SqliteStore {
 
   async updateOrderStatus(id, { status, adminNotes }) {
     const now = new Date().toISOString();
-    this.db
+    const row = this.db
       .prepare(
         `
         UPDATE concert_orders
@@ -474,10 +501,23 @@ class SqliteStore {
             admin_notes = COALESCE(?, admin_notes),
             updated_at = ?
         WHERE id = ?
+          AND deleted_at IS NULL
+        RETURNING *
         `
       )
-      .run(status ?? null, adminNotes ?? null, now, id);
-    return this.findById(id);
+      .get(status ?? null, adminNotes ?? null, now, id);
+    return mapRow(row);
+  }
+
+  async setOrderDeleted(id, deleted) {
+    const now = new Date().toISOString();
+    const row = this.db.prepare(
+      `UPDATE concert_orders
+       SET deleted_at = ?, updated_at = ?
+       WHERE id = ? AND ${deleted ? "deleted_at IS NULL" : "deleted_at IS NOT NULL"}
+       RETURNING *`
+    ).get(deleted ? now : null, now, id);
+    return row ? mapRow(row) : this.findById(id);
   }
 
   async ping() {
@@ -498,4 +538,4 @@ export async function createOrderStore() {
   return store;
 }
 
-export { buildPublicOrder };
+export { buildPublicOrder, buildReceiptOrder };

@@ -13,7 +13,8 @@ export const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
 export const ORDER_PREFIX = (process.env.ORDER_PREFIX || "RS")
   .trim()
   .toUpperCase()
-  .replace(/[^A-Z0-9]/g, "") || "RS";
+  .replace(/[^A-Z0-9]/g, "")
+  .slice(0, 12) || "RS";
 
 export const DATA_DIR = path.join(ORDERS_API_ROOT, "data");
 export const HAS_CUSTOM_SQLITE_PATH = Boolean(process.env.SQLITE_PATH?.trim());
@@ -71,6 +72,4 @@ export function normalizePhoneDigits(value) {
   return digits;
 }
 
-export function formatOrderCode(numericId) {
-  return `${ORDER_PREFIX}-${String(numericId).padStart(4, "0")}`;
-}
+export const ORDER_CODE_HEX_LENGTH = 20;
