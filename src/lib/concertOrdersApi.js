@@ -85,6 +85,8 @@ function buildFilterQuery(filters = {}) {
   if (filters.studentClass && filters.studentClass !== "ALL") {
     params.set("studentClass", filters.studentClass);
   }
+  if (filters.photoConfirmed) params.set("photoConfirmed", "1");
+  if (filters.photoEdited) params.set("photoEdited", "1");
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

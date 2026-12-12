@@ -5,8 +5,9 @@ import {
   CONCERT_FRAME_SIZES,
   CONCERT_WHATSAPP,
   buildConcertWhatsAppUrl,
-  calculateConcertOrderTotals,
+  calculateConcertItemsTotals,
   formatLkr,
+  getOrderItems,
   getOrderStatusMeta,
 } from "../data/concertOrders";
 import {
@@ -22,13 +23,22 @@ const EMPTY_FORM = {
   parentName: "",
   whatsappNumber: "",
   address: "",
-  frameSizeId: "",
-  imageCount: "1",
 };
+
+function createEmptyFrameRow(rowId) {
+  return {
+    id: rowId,
+    frameSizeId: "",
+    imageCount: "1",
+    note: "",
+  };
+}
 
 export default function ConcertPaymentPage() {
   const [activeTab, setActiveTab] = useState("order");
   const [form, setForm] = useState(EMPTY_FORM);
+  const [frameRows, setFrameRows] = useState(() => [createEmptyFrameRow(1)]);
+  const nextFrameRowId = useRef(2);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -60,8 +70,8 @@ export default function ConcertPaymentPage() {
   const laterInputRef = useRef(null);
 
   const pricing = useMemo(
-    () => calculateConcertOrderTotals(form.frameSizeId, form.imageCount),
-    [form.frameSizeId, form.imageCount]
+    () => calculateConcertItemsTotals(frameRows),
+    [frameRows]
   );
 
   // Prevent search engines from indexing this private link & set clear title
@@ -98,12 +108,36 @@ export default function ConcertPaymentPage() {
     if (formError) setFormError("");
   }
 
-  function stepImageCount(delta) {
-    setForm((prev) => {
-      const current = Number.parseInt(prev.imageCount, 10) || 1;
-      const next = Math.max(1, Math.min(50, current + delta));
-      return { ...prev, imageCount: String(next) };
-    });
+  function handleFrameFieldChange(rowId, field, value) {
+    setFrameRows((prev) =>
+      prev.map((row) => (row.id === rowId ? { ...row, [field]: value } : row))
+    );
+    if (formError) setFormError("");
+  }
+
+  function stepFrameImageCount(rowId, delta) {
+    setFrameRows((prev) =>
+      prev.map((row) => {
+        if (row.id !== rowId) return row;
+        const current = Number.parseInt(row.imageCount, 10) || 1;
+        const next = Math.max(1, Math.min(50, current + delta));
+        return { ...row, imageCount: String(next) };
+      })
+    );
+  }
+
+  function addFrameRow() {
+    if (frameRows.length >= 10) return;
+    const id = nextFrameRowId.current;
+    nextFrameRowId.current += 1;
+    setFrameRows((prev) => [...prev, createEmptyFrameRow(id)]);
+    if (formError) setFormError("");
+  }
+
+  function removeFrameRow(rowId) {
+    if (frameRows.length <= 1) return;
+    setFrameRows((prev) => prev.filter((row) => row.id !== rowId));
+    if (formError) setFormError("");
   }
 
   async function copyText(key, value) {
@@ -132,8 +166,13 @@ export default function ConcertPaymentPage() {
     event.preventDefault();
     setFormError("");
 
-    if (!form.frameSizeId) {
-      setFormError("කරුණාකර Frame Size එකක් තෝරන්න.");
+    const hasMissingFrame = frameRows.some((row) => !row.frameSizeId);
+    if (hasMissingFrame) {
+      setFormError(
+        frameRows.length > 1
+          ? "කරුණාකර සියලුම Frame සඳහා Frame Size එකක් තෝරන්න (හෝ අනවශ්‍ය Frame ඉවත් කරන්න)."
+          : "කරුණාකර Frame Size එකක් තෝරන්න."
+      );
       return;
     }
 
@@ -144,8 +183,11 @@ export default function ConcertPaymentPage() {
         parentName: form.parentName.trim(),
         whatsappNumber: form.whatsappNumber.trim(),
         address: form.address.trim(),
-        frameSizeId: form.frameSizeId,
-        imageCount: Number.parseInt(form.imageCount, 10) || 1,
+        items: frameRows.map((row) => ({
+          frameSizeId: row.frameSizeId,
+          imageCount: Number.parseInt(row.imageCount, 10) || 1,
+          note: row.note.trim(),
+        })),
       });
 
       const savedOrder = result.order;
@@ -292,6 +334,7 @@ export default function ConcertPaymentPage() {
   function startNewOrder() {
     setConfirmedOrder(null);
     setForm(EMPTY_FORM);
+    setFrameRows([createEmptyFrameRow(nextFrameRowId.current++)]);
     setFormError("");
     setInlineFile(null);
     setInlineUploadMsg("");
@@ -300,7 +343,9 @@ export default function ConcertPaymentPage() {
   }
 
   const confirmedStatus = confirmedOrder ? getOrderStatusMeta(confirmedOrder.status) : null;
+  const confirmedItems = useMemo(() => getOrderItems(confirmedOrder), [confirmedOrder]);
   const lookedUpStatus = lookedUpOrder ? getOrderStatusMeta(lookedUpOrder.status) : null;
+  const lookedUpItems = useMemo(() => getOrderItems(lookedUpOrder), [lookedUpOrder]);
   const canUploadLater = lookedUpOrder && (
     lookedUpOrder.canReplaceReceipt ||
     (!lookedUpOrder.hasReceipt && lookedUpOrder.status === "PENDING")
@@ -438,83 +483,142 @@ export default function ConcertPaymentPage() {
                 />
               </label>
 
-              <div className="cp-grid-2">
-                <label className="cp-field">
-                  <span>
-                    Frame Size <b>*</b>
-                  </span>
-                  <select
-                    name="frameSizeId"
-                    required
-                    value={form.frameSizeId}
-                    onChange={handleFieldChange}
-                  >
-                    <option value="">-- Frame Size එක තෝරන්න --</option>
-                    {CONCERT_FRAME_SIZES.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label} — {formatLkr(item.price)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="cp-frames-list">
+                {frameRows.map((row, idx) => (
+                  <div key={row.id} className="cp-frame-card">
+                    {frameRows.length > 1 && (
+                      <div className="cp-frame-card-head">
+                        <strong>Frame {idx + 1}</strong>
+                        <button
+                          type="button"
+                          className="cp-frame-remove"
+                          onClick={() => removeFrameRow(row.id)}
+                        >
+                          ✕ ඉවත් කරන්න
+                        </button>
+                      </div>
+                    )}
 
-                <div className="cp-field">
-                  <label htmlFor="cp-image-count">
-                    <span>
-                      Image Count <b>*</b>
-                    </span>
-                  </label>
-                  <div className="cp-stepper">
-                    <button
-                      type="button"
-                      aria-label="Decrease image count"
-                      onClick={() => stepImageCount(-1)}
-                    >
-                      −
-                    </button>
-                    <input
-                      id="cp-image-count"
-                      type="number"
-                      name="imageCount"
-                      min={1}
-                      max={50}
-                      step={1}
-                      required
-                      value={form.imageCount}
-                      onChange={handleFieldChange}
-                    />
-                    <button
-                      type="button"
-                      aria-label="Increase image count"
-                      onClick={() => stepImageCount(1)}
-                    >
-                      +
-                    </button>
+                    <div className="cp-grid-2">
+                      <label className="cp-field">
+                        <span>
+                          Frame Size <b>*</b>
+                        </span>
+                        <select
+                          required
+                          value={row.frameSizeId}
+                          onChange={(e) =>
+                            handleFrameFieldChange(row.id, "frameSizeId", e.target.value)
+                          }
+                        >
+                          <option value="">-- Frame Size එක තෝරන්න --</option>
+                          {CONCERT_FRAME_SIZES.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.label} — {formatLkr(item.price)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <div className="cp-field">
+                        <label htmlFor={`cp-image-count-${row.id}`}>
+                          <span>
+                            Image Count <b>*</b>
+                          </span>
+                        </label>
+                        <div className="cp-stepper">
+                          <button
+                            type="button"
+                            aria-label={`Decrease image count for frame ${idx + 1}`}
+                            onClick={() => stepFrameImageCount(row.id, -1)}
+                          >
+                            −
+                          </button>
+                          <input
+                            id={`cp-image-count-${row.id}`}
+                            type="number"
+                            min={1}
+                            max={50}
+                            step={1}
+                            required
+                            value={row.imageCount}
+                            onChange={(e) =>
+                              handleFrameFieldChange(row.id, "imageCount", e.target.value)
+                            }
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Increase image count for frame ${idx + 1}`}
+                            onClick={() => stepFrameImageCount(row.id, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <label className="cp-field">
+                      <span>
+                        Photo Note <small className="cp-optional-tag">(Optional — මේ Frame එකේ ඡායාරූපය ගැන සටහනක්)</small>
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={250}
+                        value={row.note}
+                        onChange={(e) =>
+                          handleFrameFieldChange(row.id, "note", e.target.value)
+                        }
+                        placeholder="උදා: 2nd pose එක / Group photo / විශේෂ උපදෙසක් (අවශ්‍ය නම් පමණක්)"
+                      />
+                    </label>
                   </div>
-                </div>
+                ))}
+
+                {frameRows.length < 10 && (
+                  <button
+                    type="button"
+                    className="cp-add-frame-btn"
+                    onClick={addFrameRow}
+                  >
+                    + තව Frame අවශ්‍ය නම් (Add Another Frame)
+                  </button>
+                )}
               </div>
 
               {/* Live pricing summary shown clearly underneath once a frame size is selected */}
               <div className="cp-price-panel" aria-live="polite">
-                {pricing.frame ? (
+                {pricing.validItems.length > 0 ? (
                   <>
-                    <div className="cp-price-breakdown">
-                      <div>
-                        <span>Frame Size</span>
-                        <strong>{pricing.frame.label}</strong>
+                    {pricing.validItems.length === 1 ? (
+                      <div className="cp-price-breakdown">
+                        <div>
+                          <span>Frame Size</span>
+                          <strong>{pricing.validItems[0].frameSizeLabel}</strong>
+                        </div>
+                        <div>
+                          <span>1 Photo Price</span>
+                          <strong>{formatLkr(pricing.validItems[0].unitPrice)}</strong>
+                        </div>
+                        <div>
+                          <span>Image Count</span>
+                          <strong>× {pricing.validItems[0].imageCount}</strong>
+                        </div>
                       </div>
-                      <div>
-                        <span>1 Photo Price</span>
-                        <strong>{formatLkr(pricing.unitPrice)}</strong>
+                    ) : (
+                      <div className="cp-multi-price-list">
+                        {pricing.validItems.map((item, idx) => (
+                          <div key={`${item.frameSizeId}-${idx}`} className="cp-multi-price-row">
+                            <span>
+                              Frame {idx + 1}: <strong>{item.frameSizeLabel}</strong> × {item.imageCount}
+                            </span>
+                            <strong>{formatLkr(item.subtotal)}</strong>
+                          </div>
+                        ))}
                       </div>
-                      <div>
-                        <span>Image Count</span>
-                        <strong>× {pricing.count}</strong>
-                      </div>
-                    </div>
+                    )}
                     <div className="cp-price-totals">
                       <div className="cp-total-row">
-                        <span>Total Price</span>
+                        <span>Total Price ({pricing.totalCount} {pricing.totalCount === 1 ? "photo" : "photos"})</span>
                         <strong>{formatLkr(pricing.totalAmount)}</strong>
                       </div>
                       <div className="cp-half-row">
@@ -618,14 +722,37 @@ export default function ConcertPaymentPage() {
                     <dt>Address</dt>
                     <dd>{confirmedOrder.address}</dd>
                   </div>
-                  <div>
-                    <dt>Frame Size</dt>
-                    <dd>{confirmedOrder.frameSizeLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>Image Count</dt>
-                    <dd>{confirmedOrder.imageCount}</dd>
-                  </div>
+                  {confirmedItems.length > 1 ? (
+                    confirmedItems.map((item, idx) => (
+                      <div key={`${item.frameSizeId}-${idx}`}>
+                        <dt>Frame {idx + 1}</dt>
+                        <dd>
+                          <div>
+                            <strong>{item.frameSizeLabel}</strong> × {item.imageCount} (
+                            {formatLkr(item.subtotal)})
+                          </div>
+                          {item.note && <small className="cp-item-note-inline">{item.note}</small>}
+                        </dd>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div>
+                        <dt>Frame Size</dt>
+                        <dd>{confirmedItems[0]?.frameSizeLabel || confirmedOrder.frameSizeLabel}</dd>
+                      </div>
+                      <div>
+                        <dt>Image Count</dt>
+                        <dd>{confirmedOrder.imageCount}</dd>
+                      </div>
+                      {confirmedItems[0]?.note && (
+                        <div>
+                          <dt>Photo Note</dt>
+                          <dd>{confirmedItems[0].note}</dd>
+                        </div>
+                      )}
+                    </>
+                  )}
                   <div>
                     <dt>Total Price</dt>
                     <dd>
@@ -813,12 +940,36 @@ export default function ConcertPaymentPage() {
                         <dd>{lookedUpOrder.parentName}</dd>
                       </div>
                     )}
-                    <div>
-                      <dt>Frame Size &amp; Count</dt>
-                      <dd>
-                        <strong>{lookedUpOrder.frameSizeLabel}</strong> × {lookedUpOrder.imageCount}
-                      </dd>
-                    </div>
+                    {lookedUpItems.length > 1 ? (
+                      lookedUpItems.map((item, idx) => (
+                        <div key={`${item.frameSizeId}-${idx}`}>
+                          <dt>Frame {idx + 1}</dt>
+                          <dd>
+                            <div>
+                              <strong>{item.frameSizeLabel}</strong> × {item.imageCount} (
+                              {formatLkr(item.subtotal)})
+                            </div>
+                            {item.note && <small className="cp-item-note-inline">{item.note}</small>}
+                          </dd>
+                        </div>
+                      ))
+                    ) : (
+                      <>
+                        <div>
+                          <dt>Frame Size &amp; Count</dt>
+                          <dd>
+                            <strong>{lookedUpItems[0]?.frameSizeLabel || lookedUpOrder.frameSizeLabel}</strong> ×{" "}
+                            {lookedUpOrder.imageCount}
+                          </dd>
+                        </div>
+                        {lookedUpItems[0]?.note && (
+                          <div>
+                            <dt>Photo Note</dt>
+                            <dd>{lookedUpItems[0].note}</dd>
+                          </div>
+                        )}
+                      </>
+                    )}
                     <div>
                       <dt>Total Price</dt>
                       <dd><strong>{formatLkr(lookedUpOrder.totalAmount)}</strong></dd>

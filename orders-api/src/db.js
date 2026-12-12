@@ -9,8 +9,51 @@ import {
   SQLITE_PATH,
 } from "./config.js";
 
+function computeReceivedAmount(status, totalAmount, halfPaymentAmount) {
+  if (status === "HALF_PAID") return Number(halfPaymentAmount || 0);
+  if (status === "FULL_PAID" || status === "DELIVERED") return Number(totalAmount || 0);
+  return 0;
+}
+
+function parseOrderItems(row) {
+  if (row.order_items_json) {
+    try {
+      const parsed = JSON.parse(row.order_items_json);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((item) => {
+          const imageCount = Number(item.imageCount || 1);
+          const unitPrice = Number(item.unitPrice || 0);
+          return {
+            frameSizeId: String(item.frameSizeId || row.frame_size_id || ""),
+            frameSizeLabel: String(item.frameSizeLabel || row.frame_size_label || ""),
+            imageCount,
+            unitPrice,
+            subtotal: Number(item.subtotal ?? unitPrice * imageCount),
+            note: String(item.note || ""),
+          };
+        });
+      }
+    } catch {
+      // Fallback to legacy single-frame columns below
+    }
+  }
+  return [
+    {
+      frameSizeId: row.frame_size_id,
+      frameSizeLabel: row.frame_size_label,
+      imageCount: Number(row.image_count),
+      unitPrice: Number(row.unit_price),
+      subtotal: Number(row.total_amount),
+      note: "",
+    },
+  ];
+}
+
 function mapRow(row) {
   if (!row) return null;
+  const totalAmount = Number(row.total_amount);
+  const halfPaymentAmount = Number(row.half_payment_amount);
+  const items = parseOrderItems(row);
   return {
     id: Number(row.id),
     orderCode: row.order_code,
@@ -23,9 +66,13 @@ function mapRow(row) {
     frameSizeLabel: row.frame_size_label,
     imageCount: Number(row.image_count),
     unitPrice: Number(row.unit_price),
-    totalAmount: Number(row.total_amount),
-    halfPaymentAmount: Number(row.half_payment_amount),
+    totalAmount,
+    halfPaymentAmount,
+    receivedAmount: computeReceivedAmount(row.status, totalAmount, halfPaymentAmount),
+    items,
     status: row.status,
+    photoConfirmed: Boolean(row.photo_confirmed),
+    photoEdited: Boolean(row.photo_edited),
     hasReceipt: Boolean(row.receipt_filename),
     receiptFilename: row.receipt_filename || null,
     receiptOriginalName: row.receipt_original_name || null,
@@ -55,6 +102,7 @@ function buildPublicOrder(order) {
     unitPrice: order.unitPrice,
     totalAmount: order.totalAmount,
     halfPaymentAmount: order.halfPaymentAmount,
+    items: order.items,
     status: order.status,
     hasReceipt: order.hasReceipt,
     receiptOriginalName: order.receiptOriginalName,
@@ -73,6 +121,7 @@ function buildReceiptOrder(order) {
     imageCount: order.imageCount,
     totalAmount: order.totalAmount,
     halfPaymentAmount: order.halfPaymentAmount,
+    items: order.items,
     status: order.status,
     hasReceipt: order.hasReceipt,
   };
@@ -101,12 +150,15 @@ class PostgresStore {
         address TEXT NOT NULL,
         student_class VARCHAR(100) NOT NULL,
         frame_size_id VARCHAR(20) NOT NULL,
-        frame_size_label VARCHAR(40) NOT NULL,
+        frame_size_label TEXT NOT NULL,
         image_count INTEGER NOT NULL,
         unit_price INTEGER NOT NULL,
         total_amount INTEGER NOT NULL,
         half_payment_amount INTEGER NOT NULL,
+        order_items_json TEXT,
         status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+        photo_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+        photo_edited BOOLEAN NOT NULL DEFAULT FALSE,
         receipt_filename VARCHAR(255),
         receipt_original_name VARCHAR(255),
         receipt_mime_type VARCHAR(100),
@@ -117,6 +169,10 @@ class PostgresStore {
         deleted_at TIMESTAMPTZ
       );
       ALTER TABLE concert_orders ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+      ALTER TABLE concert_orders ADD COLUMN IF NOT EXISTS order_items_json TEXT;
+      ALTER TABLE concert_orders ADD COLUMN IF NOT EXISTS photo_confirmed BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE concert_orders ADD COLUMN IF NOT EXISTS photo_edited BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE concert_orders ALTER COLUMN frame_size_label TYPE TEXT;
       CREATE INDEX IF NOT EXISTS idx_concert_orders_deleted_at ON concert_orders (deleted_at)
         WHERE deleted_at IS NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_concert_orders_status ON concert_orders (status);
@@ -134,10 +190,10 @@ class PostgresStore {
       INSERT INTO concert_orders (
         id, order_code, full_name, parent_name, whatsapp_number, whatsapp_normalized,
         address, student_class, frame_size_id, frame_size_label,
-        image_count, unit_price, total_amount, half_payment_amount, status
+        image_count, unit_price, total_amount, half_payment_amount, order_items_json, status
       )
       SELECT id, $1::text || '-' || LPAD(id::text, GREATEST(3, LENGTH(id::text)), '0'),
-        $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'PENDING'
+        $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'PENDING'
       FROM next_order
       RETURNING *
       `,
@@ -155,6 +211,7 @@ class PostgresStore {
         data.unitPrice,
         data.totalAmount,
         data.halfPaymentAmount,
+        data.orderItemsJson ?? null,
       ]
     );
     return mapRow(result.rows[0]);
@@ -199,9 +256,24 @@ class PostgresStore {
     return mapRow(res.rows[0]);
   }
 
-  async listOrders({ search = "", status = "", studentClass = "", deleted = false } = {}) {
+  async listOrders({
+    search = "",
+    status = "",
+    studentClass = "",
+    deleted = false,
+    photoConfirmed = false,
+    photoEdited = false,
+  } = {}) {
     const conditions = [deleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
     const params = [];
+
+    if (!deleted && photoConfirmed) {
+      conditions.push("photo_confirmed = TRUE");
+    }
+
+    if (!deleted && photoEdited) {
+      conditions.push("photo_edited = TRUE");
+    }
 
     if (status && status !== "ALL") {
       params.push(status);
@@ -217,7 +289,7 @@ class PostgresStore {
       params.push(`%${search.trim().toLowerCase()}%`);
       const idx = params.length;
       conditions.push(
-        `(LOWER(order_code) LIKE $${idx} OR LOWER(full_name) LIKE $${idx} OR LOWER(parent_name) LIKE $${idx} OR LOWER(whatsapp_number) LIKE $${idx} OR LOWER(student_class) LIKE $${idx} OR LOWER(address) LIKE $${idx})`
+        `(LOWER(order_code) LIKE $${idx} OR LOWER(full_name) LIKE $${idx} OR LOWER(parent_name) LIKE $${idx} OR LOWER(whatsapp_number) LIKE $${idx} OR LOWER(student_class) LIKE $${idx} OR LOWER(address) LIKE $${idx} OR LOWER(COALESCE(order_items_json, '')) LIKE $${idx})`
       );
     }
 
@@ -237,9 +309,20 @@ class PostgresStore {
         COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending_count,
         COUNT(*) FILTER (WHERE status = 'SLIP_UPLOADED')::int AS slip_uploaded_count,
         COUNT(*) FILTER (WHERE status IN ('HALF_PAID', 'FULL_PAID', 'DELIVERED'))::int AS confirmed_count,
+        COUNT(*) FILTER (WHERE status = 'HALF_PAID')::int AS half_paid_count,
+        COUNT(*) FILTER (WHERE status IN ('FULL_PAID', 'DELIVERED'))::int AS full_paid_count,
         COUNT(*) FILTER (WHERE status = 'DELIVERED')::int AS delivered_count,
+        COUNT(*) FILTER (WHERE photo_confirmed = TRUE)::int AS photo_confirmed_count,
+        COUNT(*) FILTER (WHERE photo_edited = TRUE)::int AS photo_edited_count,
         COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN total_amount ELSE 0 END), 0)::bigint AS total_revenue,
         COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN half_payment_amount ELSE 0 END), 0)::bigint AS expected_advance,
+        COALESCE(SUM(
+          CASE
+            WHEN status = 'HALF_PAID' THEN half_payment_amount
+            WHEN status IN ('FULL_PAID', 'DELIVERED') THEN total_amount
+            ELSE 0
+          END
+        ), 0)::bigint AS received_amount,
         COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN image_count ELSE 0 END), 0)::int AS total_frames
       FROM concert_orders
       WHERE deleted_at IS NULL
@@ -250,32 +333,53 @@ class PostgresStore {
       this.pool.query("SELECT COUNT(*) AS total FROM concert_orders WHERE deleted_at IS NOT NULL"),
     ]);
     const row = res.rows[0];
+    const totalRevenue = Number(row.total_revenue || 0);
+    const receivedAmount = Number(row.received_amount || 0);
     return {
       totalOrders: Number(row.total_orders || 0),
       deletedCount: Number(deletedRes.rows[0].total),
       pendingCount: Number(row.pending_count || 0),
       slipUploadedCount: Number(row.slip_uploaded_count || 0),
       confirmedCount: Number(row.confirmed_count || 0),
+      halfPaidCount: Number(row.half_paid_count || 0),
+      fullPaidCount: Number(row.full_paid_count || 0),
       deliveredCount: Number(row.delivered_count || 0),
-      totalRevenue: Number(row.total_revenue || 0),
+      photoConfirmedCount: Number(row.photo_confirmed_count || 0),
+      photoEditedCount: Number(row.photo_edited_count || 0),
+      totalRevenue,
       expectedAdvance: Number(row.expected_advance || 0),
+      receivedAmount,
+      balanceDue: Math.max(0, totalRevenue - receivedAmount),
       totalFrames: Number(row.total_frames || 0),
       classes: classesRes.rows.map((r) => r.student_class).filter(Boolean),
     };
   }
 
-  async updateOrderStatus(id, { status, adminNotes }) {
+  async updateOrderStatus(
+    id,
+    { status, adminNotes, photoConfirmed, photoEdited, orderItemsJson }
+  ) {
     const res = await this.pool.query(
       `
       UPDATE concert_orders
       SET status = COALESCE($2, status),
           admin_notes = COALESCE($3, admin_notes),
+          photo_confirmed = COALESCE($4, photo_confirmed),
+          photo_edited = COALESCE($5, photo_edited),
+          order_items_json = COALESCE($6, order_items_json),
           updated_at = NOW()
       WHERE id = $1
         AND deleted_at IS NULL
       RETURNING *
       `,
-      [id, status ?? null, adminNotes ?? null]
+      [
+        id,
+        status ?? null,
+        adminNotes ?? null,
+        typeof photoConfirmed === "boolean" ? photoConfirmed : null,
+        typeof photoEdited === "boolean" ? photoEdited : null,
+        orderItemsJson ?? null,
+      ]
     );
     return mapRow(res.rows[0]);
   }
@@ -330,7 +434,10 @@ class SqliteStore {
         unit_price INTEGER NOT NULL,
         total_amount INTEGER NOT NULL,
         half_payment_amount INTEGER NOT NULL,
+        order_items_json TEXT,
         status TEXT NOT NULL DEFAULT 'PENDING',
+        photo_confirmed INTEGER NOT NULL DEFAULT 0,
+        photo_edited INTEGER NOT NULL DEFAULT 0,
         receipt_filename TEXT,
         receipt_original_name TEXT,
         receipt_mime_type TEXT,
@@ -347,8 +454,22 @@ class SqliteStore {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const columns = this.db.prepare("PRAGMA table_info(concert_orders)").all();
-      if (!columns.some((column) => column.name === "deleted_at")) {
+      const colNames = new Set(columns.map((column) => column.name));
+      if (!colNames.has("deleted_at")) {
         this.db.exec("ALTER TABLE concert_orders ADD COLUMN deleted_at TEXT");
+      }
+      if (!colNames.has("order_items_json")) {
+        this.db.exec("ALTER TABLE concert_orders ADD COLUMN order_items_json TEXT");
+      }
+      if (!colNames.has("photo_confirmed")) {
+        this.db.exec(
+          "ALTER TABLE concert_orders ADD COLUMN photo_confirmed INTEGER NOT NULL DEFAULT 0"
+        );
+      }
+      if (!colNames.has("photo_edited")) {
+        this.db.exec(
+          "ALTER TABLE concert_orders ADD COLUMN photo_edited INTEGER NOT NULL DEFAULT 0"
+        );
       }
       this.db.exec(`
         CREATE INDEX IF NOT EXISTS idx_concert_orders_deleted_at ON concert_orders (deleted_at)
@@ -374,13 +495,13 @@ class SqliteStore {
         INSERT INTO concert_orders (
           id, order_code, full_name, parent_name, whatsapp_number, whatsapp_normalized,
           address, student_class, frame_size_id, frame_size_label,
-          image_count, unit_price, total_amount, half_payment_amount, status,
+          image_count, unit_price, total_amount, half_payment_amount, order_items_json, status,
           admin_notes, created_at, updated_at
         )
         SELECT id, printf('%s-%03d', @prefix, id),
           @fullName, @parentName, @whatsappNumber, @whatsappNormalized,
           @address, @studentClass, @frameSizeId, @frameSizeLabel,
-          @imageCount, @unitPrice, @totalAmount, @halfPaymentAmount,
+          @imageCount, @unitPrice, @totalAmount, @halfPaymentAmount, @orderItemsJson,
           'PENDING', '', @now, @now
         FROM next_order
         RETURNING *
@@ -399,6 +520,7 @@ class SqliteStore {
         unitPrice: data.unitPrice,
         totalAmount: data.totalAmount,
         halfPaymentAmount: data.halfPaymentAmount,
+        orderItemsJson: data.orderItemsJson ?? null,
         now,
       });
     return mapRow(row);
@@ -441,9 +563,24 @@ class SqliteStore {
     return mapRow(row);
   }
 
-  async listOrders({ search = "", status = "", studentClass = "", deleted = false } = {}) {
+  async listOrders({
+    search = "",
+    status = "",
+    studentClass = "",
+    deleted = false,
+    photoConfirmed = false,
+    photoEdited = false,
+  } = {}) {
     const conditions = [deleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
     const params = [];
+
+    if (!deleted && photoConfirmed) {
+      conditions.push("photo_confirmed = 1");
+    }
+
+    if (!deleted && photoEdited) {
+      conditions.push("photo_edited = 1");
+    }
 
     if (status && status !== "ALL") {
       conditions.push("status = ?");
@@ -458,9 +595,9 @@ class SqliteStore {
     if (search.trim()) {
       const pattern = `%${search.trim().toLowerCase()}%`;
       conditions.push(
-        "(LOWER(order_code) LIKE ? OR LOWER(full_name) LIKE ? OR LOWER(parent_name) LIKE ? OR LOWER(whatsapp_number) LIKE ? OR LOWER(student_class) LIKE ? OR LOWER(address) LIKE ?)"
+        "(LOWER(order_code) LIKE ? OR LOWER(full_name) LIKE ? OR LOWER(parent_name) LIKE ? OR LOWER(whatsapp_number) LIKE ? OR LOWER(student_class) LIKE ? OR LOWER(address) LIKE ? OR LOWER(COALESCE(order_items_json, '')) LIKE ?)"
       );
-      params.push(pattern, pattern, pattern, pattern, pattern, pattern);
+      params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
     }
 
     const sort = deleted ? "deleted_at DESC, id DESC" : "created_at DESC, id DESC";
@@ -479,9 +616,20 @@ class SqliteStore {
           SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) AS pending_count,
           SUM(CASE WHEN status = 'SLIP_UPLOADED' THEN 1 ELSE 0 END) AS slip_uploaded_count,
           SUM(CASE WHEN status IN ('HALF_PAID', 'FULL_PAID', 'DELIVERED') THEN 1 ELSE 0 END) AS confirmed_count,
+          SUM(CASE WHEN status = 'HALF_PAID' THEN 1 ELSE 0 END) AS half_paid_count,
+          SUM(CASE WHEN status IN ('FULL_PAID', 'DELIVERED') THEN 1 ELSE 0 END) AS full_paid_count,
           SUM(CASE WHEN status = 'DELIVERED' THEN 1 ELSE 0 END) AS delivered_count,
+          SUM(CASE WHEN photo_confirmed = 1 THEN 1 ELSE 0 END) AS photo_confirmed_count,
+          SUM(CASE WHEN photo_edited = 1 THEN 1 ELSE 0 END) AS photo_edited_count,
           COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN total_amount ELSE 0 END), 0) AS total_revenue,
           COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN half_payment_amount ELSE 0 END), 0) AS expected_advance,
+          COALESCE(SUM(
+            CASE
+              WHEN status = 'HALF_PAID' THEN half_payment_amount
+              WHEN status IN ('FULL_PAID', 'DELIVERED') THEN total_amount
+              ELSE 0
+            END
+          ), 0) AS received_amount,
           COALESCE(SUM(CASE WHEN status <> 'CANCELLED' THEN image_count ELSE 0 END), 0) AS total_frames
         FROM concert_orders
         WHERE deleted_at IS NULL
@@ -495,6 +643,9 @@ class SqliteStore {
       .map((r) => r.student_class)
       .filter(Boolean);
 
+    const totalRevenue = Number(row.total_revenue || 0);
+    const receivedAmount = Number(row.received_amount || 0);
+
     return {
       totalOrders: Number(row.total_orders || 0),
       deletedCount: Number(
@@ -505,15 +656,24 @@ class SqliteStore {
       pendingCount: Number(row.pending_count || 0),
       slipUploadedCount: Number(row.slip_uploaded_count || 0),
       confirmedCount: Number(row.confirmed_count || 0),
+      halfPaidCount: Number(row.half_paid_count || 0),
+      fullPaidCount: Number(row.full_paid_count || 0),
       deliveredCount: Number(row.delivered_count || 0),
-      totalRevenue: Number(row.total_revenue || 0),
+      photoConfirmedCount: Number(row.photo_confirmed_count || 0),
+      photoEditedCount: Number(row.photo_edited_count || 0),
+      totalRevenue,
       expectedAdvance: Number(row.expected_advance || 0),
+      receivedAmount,
+      balanceDue: Math.max(0, totalRevenue - receivedAmount),
       totalFrames: Number(row.total_frames || 0),
       classes,
     };
   }
 
-  async updateOrderStatus(id, { status, adminNotes }) {
+  async updateOrderStatus(
+    id,
+    { status, adminNotes, photoConfirmed, photoEdited, orderItemsJson }
+  ) {
     const now = new Date().toISOString();
     const row = this.db
       .prepare(
@@ -521,13 +681,24 @@ class SqliteStore {
         UPDATE concert_orders
         SET status = COALESCE(?, status),
             admin_notes = COALESCE(?, admin_notes),
+            photo_confirmed = COALESCE(?, photo_confirmed),
+            photo_edited = COALESCE(?, photo_edited),
+            order_items_json = COALESCE(?, order_items_json),
             updated_at = ?
         WHERE id = ?
           AND deleted_at IS NULL
         RETURNING *
         `
       )
-      .get(status ?? null, adminNotes ?? null, now, id);
+      .get(
+        status ?? null,
+        adminNotes ?? null,
+        typeof photoConfirmed === "boolean" ? Number(photoConfirmed) : null,
+        typeof photoEdited === "boolean" ? Number(photoEdited) : null,
+        orderItemsJson ?? null,
+        now,
+        id
+      );
     return mapRow(row);
   }
 

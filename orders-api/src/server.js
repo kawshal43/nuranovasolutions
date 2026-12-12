@@ -216,8 +216,6 @@ app.post("/api/orders", async (req, res, next) => {
     const whatsappNumber = sanitizeText(req.body?.whatsappNumber, 32);
     const address = sanitizeText(req.body?.address, 400);
     const studentClass = sanitizeText(req.body?.studentClass, 100);
-    const frameSizeId = sanitizeText(req.body?.frameSizeId, 20);
-    const imageCount = Number.parseInt(String(req.body?.imageCount ?? ""), 10);
 
     if (fullName.length < 2) {
       res.status(400).json({ message: "Please enter the student's full name." });
@@ -236,19 +234,67 @@ app.post("/api/orders", async (req, res, next) => {
       res.status(400).json({ message: "Please enter the address." });
       return;
     }
-    const frame = FRAME_SIZE_MAP.get(frameSizeId);
-    if (!frame) {
-      res.status(400).json({ message: "Please select a valid frame size." });
-      return;
-    }
-    if (!Number.isFinite(imageCount) || imageCount < 1 || imageCount > 50) {
-      res.status(400).json({ message: "Image count must be between 1 and 50." });
+
+    const rawItems =
+      Array.isArray(req.body?.items) && req.body.items.length > 0
+        ? req.body.items
+        : [
+            {
+              frameSizeId: req.body?.frameSizeId,
+              imageCount: req.body?.imageCount,
+              note: req.body?.note,
+            },
+          ];
+
+    if (rawItems.length > 10) {
+      res.status(400).json({ message: "You can add up to 10 frame rows per order." });
       return;
     }
 
-    const unitPrice = frame.price;
-    const totalAmount = unitPrice * imageCount;
+    const normalizedItems = [];
+    let totalImageCount = 0;
+    let totalAmount = 0;
+
+    for (const rawItem of rawItems) {
+      const frameSizeId = sanitizeText(rawItem?.frameSizeId, 20);
+      const imageCount = Number.parseInt(String(rawItem?.imageCount ?? ""), 10);
+      const note = sanitizeText(rawItem?.note, 250);
+      const frame = FRAME_SIZE_MAP.get(frameSizeId);
+      if (!frame) {
+        res.status(400).json({ message: "Please select a valid frame size for every frame." });
+        return;
+      }
+      if (!Number.isFinite(imageCount) || imageCount < 1 || imageCount > 50) {
+        res.status(400).json({ message: "Image count must be between 1 and 50." });
+        return;
+      }
+      const subtotal = frame.price * imageCount;
+      totalImageCount += imageCount;
+      totalAmount += subtotal;
+      normalizedItems.push({
+        frameSizeId: frame.id,
+        frameSizeLabel: frame.label,
+        imageCount,
+        unitPrice: frame.price,
+        subtotal,
+        note,
+      });
+    }
+
+    if (totalImageCount > 100) {
+      res.status(400).json({ message: "Total image count per order cannot exceed 100." });
+      return;
+    }
+
     const halfPaymentAmount = Math.ceil(totalAmount / 2);
+    const primaryItem = normalizedItems[0];
+    const summaryFrameSizeId = normalizedItems.length === 1 ? primaryItem.frameSizeId : "multi";
+    const summaryFrameSizeLabel =
+      normalizedItems.length === 1
+        ? primaryItem.frameSizeLabel
+        : normalizedItems
+            .map((item) => `${item.frameSizeLabel.replace(/\s*inches$/i, "")} × ${item.imageCount}`)
+            .join(", ");
 
     const created = await store.createOrder({
       fullName,
@@ -257,12 +303,13 @@ app.post("/api/orders", async (req, res, next) => {
       whatsappNormalized,
       address,
       studentClass,
-      frameSizeId: frame.id,
-      frameSizeLabel: frame.label,
-      imageCount,
-      unitPrice,
+      frameSizeId: summaryFrameSizeId,
+      frameSizeLabel: summaryFrameSizeLabel,
+      imageCount: totalImageCount,
+      unitPrice: primaryItem.unitPrice,
       totalAmount,
       halfPaymentAmount,
+      orderItemsJson: JSON.stringify(normalizedItems),
     });
 
     res.status(201).json({ order: buildPublicOrder(created) });
@@ -433,7 +480,14 @@ app.get("/api/orders/admin/list", requireAdmin, async (req, res, next) => {
     const studentClass = sanitizeText(req.query.studentClass, 100);
 
     const [orders, stats] = await Promise.all([
-      store.listOrders({ search, status, studentClass, deleted: req.query.deleted === "1" }),
+      store.listOrders({
+        search,
+        status,
+        studentClass,
+        deleted: req.query.deleted === "1",
+        photoConfirmed: req.query.photoConfirmed === "1",
+        photoEdited: req.query.photoEdited === "1",
+      }),
       store.getStats(),
     ]);
 
@@ -459,13 +513,48 @@ app.patch("/api/orders/admin/:id/status", requireAdmin, async (req, res, next) =
       req.body?.status !== undefined ? sanitizeText(req.body.status, 32) : undefined;
     const adminNotes =
       req.body?.adminNotes !== undefined ? sanitizeText(req.body.adminNotes, 1000) : undefined;
+    const photoConfirmed = req.body?.photoConfirmed;
+    const photoEdited = req.body?.photoEdited;
+    const itemNotes = req.body?.itemNotes;
 
     if (status !== undefined && !VALID_STATUSES.has(status)) {
       res.status(400).json({ message: "Invalid order status." });
       return;
     }
+    if (photoConfirmed !== undefined && typeof photoConfirmed !== "boolean") {
+      res.status(400).json({ message: "Invalid photoConfirmed flag." });
+      return;
+    }
+    if (photoEdited !== undefined && typeof photoEdited !== "boolean") {
+      res.status(400).json({ message: "Invalid photoEdited flag." });
+      return;
+    }
 
-    const updated = await store.updateOrderStatus(id, { status, adminNotes });
+    let orderItemsJson;
+    if (itemNotes !== undefined) {
+      if (!Array.isArray(itemNotes)) {
+        res.status(400).json({ message: "Invalid frame notes format." });
+        return;
+      }
+      const existing = await store.findById(id);
+      if (!existing || existing.deletedAt) {
+        res.status(404).json({ message: "Order not found." });
+        return;
+      }
+      const updatedItems = existing.items.map((item, idx) => ({
+        ...item,
+        note: idx < itemNotes.length ? sanitizeText(itemNotes[idx], 250) : item.note,
+      }));
+      orderItemsJson = JSON.stringify(updatedItems);
+    }
+
+    const updated = await store.updateOrderStatus(id, {
+      status,
+      adminNotes,
+      photoConfirmed,
+      photoEdited,
+      orderItemsJson,
+    });
     if (!updated) {
       res.status(404).json({ message: "Order not found." });
       return;
@@ -536,7 +625,13 @@ app.get("/api/orders/admin/export.csv", requireAdmin, async (req, res, next) => 
     const search = sanitizeText(req.query.search, 120);
     const status = sanitizeText(req.query.status, 32);
     const studentClass = sanitizeText(req.query.studentClass, 100);
-    const orders = await store.listOrders({ search, status, studentClass });
+    const orders = await store.listOrders({
+      search,
+      status,
+      studentClass,
+      photoConfirmed: req.query.photoConfirmed === "1",
+      photoEdited: req.query.photoEdited === "1",
+    });
 
     const headers = [
       "Order ID",
@@ -547,10 +642,13 @@ app.get("/api/orders/admin/export.csv", requireAdmin, async (req, res, next) => 
       "Address",
       "Frame Size",
       "Image Count",
-      "Unit Price (LKR)",
+      "Frame Notes",
       "Total Amount (LKR)",
       "Half Payment 50% (LKR)",
+      "Received Amount (LKR)",
       "Status",
+      "Photo Confirmed",
+      "Photo Edited",
       "Receipt Uploaded",
       "Admin Notes",
       "Created At",
@@ -558,6 +656,16 @@ app.get("/api/orders/admin/export.csv", requireAdmin, async (req, res, next) => 
 
     const lines = [headers.map(escapeCsvCell).join(",")];
     for (const order of orders) {
+      const frameNotesText = (order.items || [])
+        .map((item, idx) =>
+          item.note
+            ? order.items.length > 1
+              ? `F${idx + 1} (${item.frameSizeLabel}): ${item.note}`
+              : item.note
+            : ""
+        )
+        .filter(Boolean)
+        .join(" | ");
       lines.push(
         [
           order.orderCode,
@@ -568,10 +676,13 @@ app.get("/api/orders/admin/export.csv", requireAdmin, async (req, res, next) => 
           order.address,
           order.frameSizeLabel,
           order.imageCount,
-          order.unitPrice,
+          frameNotesText,
           order.totalAmount,
           order.halfPaymentAmount,
+          order.receivedAmount,
           order.status,
+          order.photoConfirmed ? "Yes" : "No",
+          order.photoEdited ? "Yes" : "No",
           order.hasReceipt ? "Yes" : "No",
           order.adminNotes,
           order.createdAt,
