@@ -40,10 +40,12 @@ export function createConcertOrder(payload) {
   });
 }
 
-export function lookupConcertOrder(orderCode) {
+export function lookupConcertOrder(orderCode, whatsappNumber) {
   const safeCode = encodeURIComponent(String(orderCode || "").trim().toUpperCase());
+  const trimmedPhone = String(whatsappNumber || "").trim();
   return requestJson(`/api/orders/${safeCode}/lookup`, {
     method: "POST",
+    ...(trimmedPhone ? { body: { whatsappNumber: trimmedPhone } } : {}),
   });
 }
 

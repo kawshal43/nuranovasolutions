@@ -234,7 +234,13 @@ export default function ConcertPaymentAdmin() {
       }
       refreshOrders();
     } catch (error) {
-      setLoadError(error.message || "Failed to update status.");
+      if (error.status === 401) {
+        setActiveOrder(null);
+        setOrderToDelete(null);
+        setAuthenticated(false);
+      } else {
+        setLoadError(error.message || "Failed to update status.");
+      }
     } finally {
       setSavingId(null);
     }
@@ -264,7 +270,13 @@ export default function ConcertPaymentAdmin() {
       setModalFeedback("Saved changes.");
       refreshOrders();
     } catch (error) {
-      setModalFeedback(error.message || "Could not save changes.");
+      if (error.status === 401) {
+        setActiveOrder(null);
+        setOrderToDelete(null);
+        setAuthenticated(false);
+      } else {
+        setModalFeedback(error.message || "Could not save changes.");
+      }
     } finally {
       setModalSaving(false);
     }
@@ -315,10 +327,11 @@ export default function ConcertPaymentAdmin() {
     }
   }
 
+  const hasClasses = (stats?.classes?.length || 0) > 0;
   const exportUrl = getAdminExportCsvUrl({
     search,
     status: statusFilter,
-    studentClass: classFilter,
+    studentClass: hasClasses ? classFilter : "ALL",
   });
 
   if (!sessionChecked) {
@@ -482,7 +495,15 @@ export default function ConcertPaymentAdmin() {
           </section>
         )}
 
-        <section className={showDeleted ? "cpa-toolbar cpa-toolbar--bin" : "cpa-toolbar"}>
+        <section
+          className={
+            showDeleted
+              ? "cpa-toolbar cpa-toolbar--bin"
+              : hasClasses
+                ? "cpa-toolbar"
+                : "cpa-toolbar cpa-toolbar--no-class"
+          }
+        >
           <input
             type="search"
             value={search}
@@ -490,7 +511,13 @@ export default function ConcertPaymentAdmin() {
               listRequestVersion.current += 1;
               setSearch(event.target.value);
             }}
-            placeholder={showDeleted ? "Search deleted orders by ID or name" : "Search by Order ID, Student Name, Parent, WhatsApp, Class, Address..."}
+            placeholder={
+              showDeleted
+                ? "Search deleted orders by ID or name"
+                : hasClasses
+                  ? "Search by Order ID, Student Name, Parent, WhatsApp, Class, Address..."
+                  : "Search by Order ID, Student Name, Parent, WhatsApp, Address..."
+            }
             aria-label={showDeleted ? "Search deleted orders" : "Search orders"}
           />
 
@@ -509,19 +536,21 @@ export default function ConcertPaymentAdmin() {
                   <option key={s.id} value={s.id}>{s.label}</option>
                 ))}
               </select>
-              <select
-                value={classFilter}
-                onChange={(event) => {
-                  listRequestVersion.current += 1;
-                  setClassFilter(event.target.value);
-                }}
-                aria-label="Filter by class"
-              >
-                <option value="ALL">All Classes</option>
-                {(stats?.classes || []).map((cls) => (
-                  <option key={cls} value={cls}>{cls}</option>
-                ))}
-              </select>
+              {hasClasses && (
+                <select
+                  value={classFilter}
+                  onChange={(event) => {
+                    listRequestVersion.current += 1;
+                    setClassFilter(event.target.value);
+                  }}
+                  aria-label="Filter by class"
+                >
+                  <option value="ALL">All Classes</option>
+                  {(stats?.classes || []).map((cls) => (
+                    <option key={cls} value={cls}>{cls}</option>
+                  ))}
+                </select>
+              )}
             </>
           )}
         </section>
@@ -548,7 +577,7 @@ export default function ConcertPaymentAdmin() {
               <thead>
                 <tr>
                   <th>Order ID</th>
-                  <th>Student &amp; Class</th>
+                  <th>{hasClasses ? "Student & Class" : "Student"}</th>
                   <th>Parent &amp; WhatsApp</th>
                   <th>Frame &amp; Qty</th>
                   <th>Total / 50%</th>
@@ -680,6 +709,11 @@ export default function ConcertPaymentAdmin() {
           ref={deleteDialogRef}
           aria-labelledby="cpa-delete-title"
           aria-describedby="cpa-delete-description"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && deletionPendingId === null) {
+              closeDeleteDialog();
+            }
+          }}
           onCancel={(event) => {
             event.preventDefault();
             if (deletionPendingId === null) closeDeleteDialog();

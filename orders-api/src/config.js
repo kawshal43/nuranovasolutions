@@ -71,5 +71,3 @@ export function normalizePhoneDigits(value) {
   }
   return digits;
 }
-
-export const ORDER_CODE_HEX_LENGTH = 20;

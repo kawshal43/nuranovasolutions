@@ -64,8 +64,11 @@ function buildPublicOrder(order) {
 }
 
 function buildReceiptOrder(order) {
+  if (!order) return null;
   return {
     orderCode: order.orderCode,
+    fullName: order.fullName,
+    parentName: order.parentName,
     frameSizeLabel: order.frameSizeLabel,
     imageCount: order.imageCount,
     totalAmount: order.totalAmount,
@@ -382,7 +385,22 @@ class SqliteStore {
         FROM next_order
         RETURNING *
       `)
-      .get({ ...data, prefix: ORDER_PREFIX, now });
+      .get({
+        prefix: ORDER_PREFIX,
+        fullName: data.fullName,
+        parentName: data.parentName,
+        whatsappNumber: data.whatsappNumber,
+        whatsappNormalized: data.whatsappNormalized,
+        address: data.address,
+        studentClass: data.studentClass,
+        frameSizeId: data.frameSizeId,
+        frameSizeLabel: data.frameSizeLabel,
+        imageCount: data.imageCount,
+        unitPrice: data.unitPrice,
+        totalAmount: data.totalAmount,
+        halfPaymentAmount: data.halfPaymentAmount,
+        now,
+      });
     return mapRow(row);
   }
 
@@ -479,7 +497,11 @@ class SqliteStore {
 
     return {
       totalOrders: Number(row.total_orders || 0),
-      deletedCount: this.db.prepare("SELECT COUNT(*) AS total FROM concert_orders WHERE deleted_at IS NOT NULL").get().total,
+      deletedCount: Number(
+        this.db
+          .prepare("SELECT COUNT(*) AS total FROM concert_orders WHERE deleted_at IS NOT NULL")
+          .get()?.total || 0
+      ),
       pendingCount: Number(row.pending_count || 0),
       slipUploadedCount: Number(row.slip_uploaded_count || 0),
       confirmedCount: Number(row.confirmed_count || 0),

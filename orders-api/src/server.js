@@ -12,7 +12,6 @@ import {
   FRAME_SIZES,
   HOST,
   MAX_RECEIPT_BYTES,
-  ORDER_CODE_HEX_LENGTH,
   PORT,
   RECEIPTS_DIR,
   VALID_STATUSES,
@@ -88,22 +87,76 @@ function sanitizeText(value, maxLength) {
   return String(value ?? "").trim().slice(0, maxLength);
 }
 
-const privateOrderCode = new RegExp(`^[A-Z0-9]+-[A-F0-9]{${ORDER_CODE_HEX_LENGTH}}$`);
+function parsePositiveIntId(raw) {
+  const str = String(raw ?? "").trim();
+  if (!/^[1-9]\d*$/.test(str)) return null;
+  const parsed = Number(str);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
 
 function receiptOrderCode(value) {
-  const code = value.trim().toUpperCase().replace(/\s*-\s*|\s+/g, "-");
+  const code = String(value ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s*-\s*|\s+/g, "-");
   return /^[A-Z0-9]+-[A-Z0-9]+$/.test(code) ? code : null;
 }
 
-function receiptOrderAccess(order, code, whatsappNumber) {
-  if (!order) return null;
-
-  if (whatsappNumber) {
-    return normalizePhoneDigits(whatsappNumber) === order.whatsappNormalized ? "private" : null;
+function resolveReceiptAccess(order, rawWhatsappNumber) {
+  if (!order) {
+    return { ok: false, status: 404, message: "Order not found. Please check your Order ID." };
   }
 
-  return privateOrderCode.test(code) ? "private" : "legacy";
+  const phoneInput = sanitizeText(rawWhatsappNumber, 32);
+  if (phoneInput) {
+    if (normalizePhoneDigits(phoneInput) === order.whatsappNormalized) {
+      return { ok: true, access: "verified" };
+    }
+    return {
+      ok: false,
+      status: 403,
+      message: "WhatsApp number does not match this Order ID.",
+    };
+  }
+
+  return { ok: true, access: "order-code" };
 }
+
+function createIpRateLimiter({ windowMs, maxRequests, message }) {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const key = req.ip || "local";
+    const now = Date.now();
+    let entry = buckets.get(key);
+    if (!entry || now > entry.resetAt) {
+      entry = { count: 0, resetAt: now + windowMs };
+      buckets.set(key, entry);
+    }
+    entry.count += 1;
+    if (buckets.size > 2000) {
+      for (const [ip, item] of buckets.entries()) {
+        if (now > item.resetAt) buckets.delete(ip);
+      }
+    }
+    if (entry.count > maxRequests) {
+      res.status(429).json({ message });
+      return;
+    }
+    next();
+  };
+}
+
+const lookupRateLimit = createIpRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 40,
+  message: "Too many order checks. Please wait a few minutes and try again.",
+});
+
+const receiptUploadRateLimit = createIpRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  message: "Too many upload attempts. Please wait a few minutes and try again.",
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -218,7 +271,7 @@ app.post("/api/orders", async (req, res, next) => {
   }
 });
 
-app.post("/api/orders/:orderCode/lookup", async (req, res, next) => {
+app.post("/api/orders/:orderCode/lookup", lookupRateLimit, async (req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   try {
     const orderCode = receiptOrderCode(req.params.orderCode);
@@ -228,17 +281,18 @@ app.post("/api/orders/:orderCode/lookup", async (req, res, next) => {
     }
 
     const existing = await store.findByOrderCode(orderCode);
-    const access = receiptOrderAccess(existing, orderCode, req.body?.whatsappNumber);
-    if (!access) {
-      res.status(404).json({ message: "Order not found. Please check your Order ID." });
+    const accessResult = resolveReceiptAccess(existing, req.body?.whatsappNumber);
+    if (!accessResult.ok) {
+      res.status(accessResult.status).json({ message: accessResult.message });
       return;
     }
 
-    const hasPrivateAccess = access === "private";
+    const isVerified = accessResult.access === "verified";
     res.json({
       order: {
-        ...(hasPrivateAccess ? buildPublicOrder(existing) : buildReceiptOrder(existing)),
-        canReplaceReceipt: hasPrivateAccess,
+        ...(isVerified ? buildPublicOrder(existing) : buildReceiptOrder(existing)),
+        verified: isVerified,
+        canReplaceReceipt: isVerified,
       },
     });
   } catch (error) {
@@ -252,6 +306,7 @@ app.post(
     res.setHeader("Cache-Control", "no-store");
     next();
   },
+  receiptUploadRateLimit,
   upload.single("receipt"),
   async (req, res, next) => {
     try {
@@ -275,15 +330,18 @@ app.post(
       }
 
       const existing = await store.findByOrderCode(orderCode);
-      const access = receiptOrderAccess(existing, orderCode, req.body?.whatsappNumber);
-      if (!access) {
-        res.status(404).json({ message: "Order not found. Please check your Order ID." });
+      const accessResult = resolveReceiptAccess(existing, req.body?.whatsappNumber);
+      if (!accessResult.ok) {
+        res.status(accessResult.status).json({ message: accessResult.message });
         return;
       }
 
-      const hasPrivateAccess = access === "private";
-      if (!hasPrivateAccess && (existing.hasReceipt || existing.status !== "PENDING")) {
-        res.status(409).json({ message: "This order already has a receipt or is closed. Contact us on WhatsApp for help." });
+      const isVerified = accessResult.access === "verified";
+      if (!isVerified && (existing.hasReceipt || existing.status !== "PENDING")) {
+        res.status(409).json({
+          message:
+            "This order already has a receipt or is closed. Verify your WhatsApp number to replace the receipt or contact us on WhatsApp.",
+        });
         return;
       }
 
@@ -303,7 +361,7 @@ app.post(
         originalName,
         mimeType: detected.mime,
         previousFilename: existing.receiptFilename,
-        pendingOnly: !hasPrivateAccess,
+        pendingOnly: !isVerified,
       });
 
       if (!updated) {
@@ -322,8 +380,9 @@ app.post(
       res.json({
         message: "Payment receipt uploaded successfully.",
         order: {
-          ...(hasPrivateAccess ? buildPublicOrder(updated) : buildReceiptOrder(updated)),
-          canReplaceReceipt: hasPrivateAccess,
+          ...(isVerified ? buildPublicOrder(updated) : buildReceiptOrder(updated)),
+          verified: isVerified,
+          canReplaceReceipt: isVerified,
         },
       });
     } catch (error) {
@@ -331,6 +390,11 @@ app.post(
     }
   }
 );
+
+app.use("/api/orders/admin", (_req, res, next) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  next();
+});
 
 app.post("/api/orders/admin/login", (req, res) => {
   const clientIp = req.ip || "local";
@@ -362,11 +426,6 @@ app.get("/api/orders/admin/session", (req, res) => {
   res.json({ authenticated: isAdminRequest(req), engine: store.engine });
 });
 
-app.use("/api/orders/admin", (_req, res, next) => {
-  res.setHeader("Cache-Control", "private, no-store");
-  next();
-});
-
 app.get("/api/orders/admin/list", requireAdmin, async (req, res, next) => {
   try {
     const search = sanitizeText(req.query.search, 120);
@@ -390,8 +449,8 @@ app.get("/api/orders/admin/list", requireAdmin, async (req, res, next) => {
 
 app.patch("/api/orders/admin/:id/status", requireAdmin, async (req, res, next) => {
   try {
-    const id = Number.parseInt(String(req.params.id), 10);
-    if (!Number.isFinite(id) || id <= 0) {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
       res.status(400).json({ message: "Invalid order ID." });
       return;
     }
@@ -420,9 +479,9 @@ app.patch("/api/orders/admin/:id/status", requireAdmin, async (req, res, next) =
 
 app.patch("/api/orders/admin/:id/deletion", requireAdmin, async (req, res, next) => {
   try {
-    const id = /^[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
+    const id = parsePositiveIntId(req.params.id);
     const deleted = req.body?.deleted;
-    if (!Number.isSafeInteger(id) || typeof deleted !== "boolean") {
+    if (!id || typeof deleted !== "boolean") {
       res.status(400).json({ message: "A valid order ID and deletion state are required." });
       return;
     }
@@ -441,8 +500,8 @@ app.patch("/api/orders/admin/:id/deletion", requireAdmin, async (req, res, next)
 
 app.get("/api/orders/admin/:id/receipt", requireAdmin, async (req, res, next) => {
   try {
-    const id = Number.parseInt(String(req.params.id), 10);
-    if (!Number.isFinite(id) || id <= 0) {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
       res.status(400).json({ message: "Invalid order ID." });
       return;
     }
@@ -459,6 +518,8 @@ app.get("/api/orders/admin/:id/receipt", requireAdmin, async (req, res, next) =>
       return;
     }
 
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
     res.setHeader("Content-Type", order.receiptMimeType || "application/octet-stream");
     res.setHeader(
       "Content-Disposition",

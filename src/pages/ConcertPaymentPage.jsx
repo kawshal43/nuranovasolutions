@@ -47,10 +47,16 @@ export default function ConcertPaymentPage() {
   const [lookupPending, setLookupPending] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [lookedUpOrder, setLookedUpOrder] = useState(null);
+  const [lookupConfirmed, setLookupConfirmed] = useState(false);
+  const [verifyPhone, setVerifyPhone] = useState("");
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [verifyPending, setVerifyPending] = useState(false);
+  const [verifyError, setVerifyError] = useState("");
   const [laterFile, setLaterFile] = useState(null);
   const [laterUploading, setLaterUploading] = useState(false);
   const [laterUploadMsg, setLaterUploadMsg] = useState("");
   const [laterUploadErr, setLaterUploadErr] = useState("");
+  const lookupInputRef = useRef(null);
   const laterInputRef = useRef(null);
 
   const pricing = useMemo(
@@ -190,13 +196,28 @@ export default function ConcertPaymentPage() {
     }
   }
 
+  function resetLookupOrder(clearCode = false) {
+    if (clearCode) setLookupCode("");
+    setLookedUpOrder(null);
+    setLookupConfirmed(false);
+    setVerifyPhone("");
+    setVerifiedPhone("");
+    setVerifyError("");
+    setLaterFile(null);
+    setLaterUploadMsg("");
+    setLaterUploadErr("");
+    if (laterInputRef.current) laterInputRef.current.value = "";
+    if (clearCode) {
+      window.setTimeout(() => {
+        lookupInputRef.current?.focus();
+      }, 0);
+    }
+  }
+
   async function handleLookupSubmit(event) {
     event.preventDefault();
     setLookupError("");
-    setLaterUploadMsg("");
-    setLaterUploadErr("");
-    setLookedUpOrder(null);
-    setLaterFile(null);
+    resetLookupOrder(false);
     setLookupPending(true);
     try {
       const result = await lookupConcertOrder(lookupCode);
@@ -212,6 +233,32 @@ export default function ConcertPaymentPage() {
     }
   }
 
+  async function handleVerifyWhatsapp(event) {
+    event.preventDefault();
+    if (!lookedUpOrder) return;
+    const trimmedPhone = verifyPhone.trim();
+    if (trimmedPhone.length < 9) {
+      setVerifyError("කරුණාකර Order එක දැමූ නිවැරදි WhatsApp අංකය ඇතුළත් කරන්න.");
+      return;
+    }
+    setVerifyPending(true);
+    setVerifyError("");
+    try {
+      const result = await lookupConcertOrder(lookedUpOrder.orderCode, trimmedPhone);
+      setLookedUpOrder(result.order);
+      setVerifiedPhone(trimmedPhone);
+      setVerifyPhone("");
+    } catch (error) {
+      setVerifyError(
+        error.status === 403
+          ? "WhatsApp අංකය මෙම Order ID එකට නොගැළපේ. Order එක දැමූ අංකය පරීක්ෂා කරන්න."
+          : error.message || "WhatsApp අංකය තහවුරු කිරීමට නොහැකි විය."
+      );
+    } finally {
+      setVerifyPending(false);
+    }
+  }
+
   async function handleLaterReceiptUpload(event) {
     event.preventDefault();
     if (!lookedUpOrder || !laterFile) {
@@ -222,7 +269,11 @@ export default function ConcertPaymentPage() {
     setLaterUploadErr("");
     setLaterUploadMsg("");
     try {
-      const result = await uploadConcertReceipt(lookedUpOrder.orderCode, laterFile);
+      const result = await uploadConcertReceipt(
+        lookedUpOrder.orderCode,
+        laterFile,
+        verifiedPhone || undefined
+      );
       setLookedUpOrder(result.order);
       setLaterFile(null);
       if (laterInputRef.current) laterInputRef.current.value = "";
@@ -443,7 +494,7 @@ export default function ConcertPaymentPage() {
                 </div>
               </div>
 
-              {/* Price is NOT shown inside the dropdown; shown clearly underneath once selected */}
+              {/* Live pricing summary shown clearly underneath once a frame size is selected */}
               <div className="cp-price-panel" aria-live="polite">
                 {pricing.frame ? (
                   <>
@@ -694,7 +745,7 @@ export default function ConcertPaymentPage() {
             <div className="cp-card-head">
               <h2 id="cp-receipt-heading">Upload Payment Receipt</h2>
               <p>
-                ඔබේ PDF පත්‍රිකාවේ ඇති <strong>Order ID</strong> එක ඇතුළත් කර Bank Receipt එක Upload කරන්න.
+                ඔබේ PDF පත්‍රිකාවේ ඇති <strong>Order ID</strong> එක ඇතුළත් කර දරුවාගේ නම සහ විස්තර තහවුරු කළ පසු Bank Receipt එක Upload කරන්න.
               </p>
             </div>
 
@@ -704,6 +755,7 @@ export default function ConcertPaymentPage() {
                   Order ID <b>*</b>
                 </span>
                 <input
+                  ref={lookupInputRef}
                   type="text"
                   required
                   maxLength={32}
@@ -713,11 +765,10 @@ export default function ConcertPaymentPage() {
                   value={lookupCode}
                   onChange={(event) => {
                     setLookupCode(event.target.value);
-                    setLookedUpOrder(null);
-                    setLaterFile(null);
                     setLookupError("");
+                    if (lookedUpOrder) resetLookupOrder(false);
                   }}
-                  placeholder="PDF පත්‍රිකාවේ Order ID එක"
+                  placeholder="උදා: RS-001 (PDF පත්‍රිකාවේ Order ID එක)"
                 />
               </label>
 
@@ -738,94 +789,238 @@ export default function ConcertPaymentPage() {
 
             {lookedUpOrder && (
               <div className="cp-lookup-result">
-                <div className="cp-subcard-head">
-                  <div>
-                    <span className="cp-lookup-code">{lookedUpOrder.orderCode}</span>
-                    {lookedUpOrder.fullName && <h3>{lookedUpOrder.fullName}</h3>}
+                <div className="cp-subcard cp-lookup-summary">
+                  <div className="cp-subcard-head">
+                    <div>
+                      <span className="cp-lookup-code">{lookedUpOrder.orderCode}</span>
+                      {lookedUpOrder.fullName && <h3>{lookedUpOrder.fullName}</h3>}
+                    </div>
+                    <span className={`cp-status-pill cp-status--${lookedUpStatus.tone}`}>
+                      {lookedUpStatus.label}
+                    </span>
                   </div>
-                  <span className={`cp-status-pill cp-status--${lookedUpStatus.tone}`}>
-                    {lookedUpStatus.label}
-                  </span>
+
+                  <dl className="cp-summary-list">
+                    {lookedUpOrder.fullName && (
+                      <div>
+                        <dt>Student Name</dt>
+                        <dd><strong>{lookedUpOrder.fullName}</strong></dd>
+                      </div>
+                    )}
+                    {lookedUpOrder.parentName && (
+                      <div>
+                        <dt>Parent Name</dt>
+                        <dd>{lookedUpOrder.parentName}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Frame Size &amp; Count</dt>
+                      <dd>
+                        <strong>{lookedUpOrder.frameSizeLabel}</strong> × {lookedUpOrder.imageCount}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Total Price</dt>
+                      <dd><strong>{formatLkr(lookedUpOrder.totalAmount)}</strong></dd>
+                    </div>
+                    <div className="is-highlight">
+                      <dt>Half Payment (50%)</dt>
+                      <dd><strong>{formatLkr(lookedUpOrder.halfPaymentAmount)}</strong></dd>
+                    </div>
+                  </dl>
                 </div>
 
-                <div className="cp-lookup-meta">
-                  <span>
-                    Frame Size: <strong>{lookedUpOrder.frameSizeLabel}</strong> ×{" "}
-                    {lookedUpOrder.imageCount}
-                  </span>
-                  <span>
-                    Total: <strong>{formatLkr(lookedUpOrder.totalAmount)}</strong>
-                  </span>
-                  <span>
-                    Half Payment (50%):{" "}
-                    <strong>{formatLkr(lookedUpOrder.halfPaymentAmount)}</strong>
-                  </span>
-                </div>
-
-                <div className="cp-bank-strip">
-                  <strong>BOC ({CONCERT_BANK.branch})</strong> — {CONCERT_BANK.accountName}{" "}
-                  · Account No: <strong>{CONCERT_BANK.accountNumber}</strong>
-                </div>
-
-                {lookedUpOrder.hasReceipt && (
-                  <div className="cp-alert cp-alert--info">
-                    මෙම Order එක සඳහා කලින් Receipt එකක් Upload කර ඇත.
-                    {canUploadLater && " අලුත් file එකක් Upload කළහොත් පරණ එක වෙනුවට අලුත් එක save වේ."}
+                {!lookupConfirmed ? (
+                  <div className="cp-verify-confirm-box">
+                    <h3>මෙම විස්තර ඔබේ දරුවාගේද?</h3>
+                    <p>
+                      ඉහත දරුවාගේ නම, දෙමාපියන්ගේ නම සහ මුදල නිවැරදි නම් පමණක් තහවුරු කර
+                      Bank Receipt එක Upload කරන්න. වැරදි Order ID එකක් නම් ආපහු නිවැරදි
+                      Order ID එක ඇතුළත් කරන්න.
+                    </p>
+                    <div className="cp-verify-confirm-actions">
+                      <button
+                        type="button"
+                        className="cp-btn cp-btn--primary"
+                        onClick={() => setLookupConfirmed(true)}
+                      >
+                        ✓ ඔව්, නිවැරදියි — Receipt Upload කරන්න
+                      </button>
+                      <button
+                        type="button"
+                        className="cp-btn cp-btn--secondary"
+                        onClick={() => resetLookupOrder(true)}
+                      >
+                        නැහැ, ආපහු Order ID එක ගහන්න
+                      </button>
+                    </div>
                   </div>
-                )}
+                ) : (
+                  <>
+                    <div className="cp-confirmed-strip">
+                      <span>✓ Order එක තහවුරු කළා ({lookedUpOrder.orderCode})</span>
+                      <button
+                        type="button"
+                        className="cp-mini-copy"
+                        disabled={laterUploading}
+                        onClick={() => resetLookupOrder(true)}
+                      >
+                        වෙන Order ID එකක් ගහන්න
+                      </button>
+                    </div>
 
-                {canUploadLater && (
-                  <form className="cp-upload-form" onSubmit={handleLaterReceiptUpload}>
-                    <input
-                      ref={laterInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,application/pdf"
-                      aria-label="Bank receipt file"
-                      disabled={laterUploading}
-                      onChange={(e) => {
-                        setLaterFile(e.target.files?.[0] || null);
-                        setLaterUploadErr("");
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      className="cp-btn cp-btn--primary"
-                      disabled={laterUploading || !laterFile}
-                    >
-                      {laterUploading ? "Upload වෙමින්..." : "Upload Bank Receipt"}
-                    </button>
-                  </form>
-                )}
+                    <div className="cp-bank-strip">
+                      <strong>BOC ({CONCERT_BANK.branch})</strong> — {CONCERT_BANK.accountName}{" "}
+                      · Account No: <strong>{CONCERT_BANK.accountNumber}</strong>
+                    </div>
 
-                {laterUploadMsg && (
-                  <div className="cp-alert cp-alert--success">{laterUploadMsg}</div>
-                )}
-                {laterUploadErr && (
-                  <div className="cp-alert cp-alert--error" role="alert">
-                    {laterUploadErr}
-                  </div>
-                )}
+                    {lookedUpOrder.hasReceipt && (
+                      <div className="cp-alert cp-alert--info">
+                        මෙම Order එක සඳහා කලින් Receipt එකක් Upload කර ඇත.
+                        {canUploadLater && " අලුත් file එකක් Upload කළහොත් පරණ එක වෙනුවට අලුත් එක save වේ."}
+                      </div>
+                    )}
 
-                <div className="cp-lookup-actions">
-                  {lookedUpOrder.fullName && (
-                    <button
-                      type="button"
-                      className="cp-btn cp-btn--secondary"
-                      disabled={pdfDownloading}
-                      onClick={() => handlePdfDownload(lookedUpOrder)}
-                    >
-                      Download PDF Slip
-                    </button>
-                  )}
-                  <a
-                    className="cp-btn cp-btn--whatsapp"
-                    href={buildConcertWhatsAppUrl(lookedUpOrder)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    WhatsApp ({CONCERT_WHATSAPP.display})
-                  </a>
-                </div>
+                    {canUploadLater && (
+                      <div className="cp-upload-box">
+                        <h3>
+                          {lookedUpOrder.hasReceipt
+                            ? "Replace Bank Receipt (අලුත් Receipt එක Upload කරන්න)"
+                            : "Upload Bank Receipt"}
+                        </h3>
+                        <p>
+                          Bank Receipt / Screenshot එක (JPG, PNG, WebP හෝ PDF — උපරිම 8 MB)
+                          තෝරා Upload කරන්න.
+                        </p>
+                        <form className="cp-upload-form" onSubmit={handleLaterReceiptUpload}>
+                          <input
+                            ref={laterInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            aria-label="Bank receipt file"
+                            disabled={laterUploading}
+                            onChange={(e) => {
+                              setLaterFile(e.target.files?.[0] || null);
+                              setLaterUploadErr("");
+                            }}
+                          />
+                          <button
+                            type="submit"
+                            className="cp-btn cp-btn--primary"
+                            disabled={laterUploading || !laterFile}
+                          >
+                            {laterUploading
+                              ? "Upload වෙමින්..."
+                              : lookedUpOrder.hasReceipt
+                                ? "Replace Bank Receipt"
+                                : "Upload Bank Receipt"}
+                          </button>
+                        </form>
+                      </div>
+                    )}
+
+                    {laterUploadMsg && (
+                      <div className="cp-alert cp-alert--success">{laterUploadMsg}</div>
+                    )}
+                    {laterUploadErr && (
+                      <div className="cp-alert cp-alert--error" role="alert">
+                        {laterUploadErr}
+                      </div>
+                    )}
+
+                    {!lookedUpOrder.verified && !canUploadLater && (
+                      <div className="cp-verify-phone-box">
+                        <h4>වැරදි Receipt එකක් මාරු කිරීමට / PDF නැවත Download කිරීමට</h4>
+                        <p>
+                          මෙම Order එකට කලින් Receipt එකක් Upload කර ඇති නිසා, එය වෙනස් කිරීමට
+                          හෝ PDF පත්‍රිකාව නැවත Download කිරීමට Order එක දැමූ{" "}
+                          <strong>WhatsApp අංකය</strong> ඇතුළත් කර තහවුරු කරන්න.
+                        </p>
+                        <form className="cp-verify-phone-form" onSubmit={handleVerifyWhatsapp}>
+                          <input
+                            type="tel"
+                            required
+                            maxLength={32}
+                            value={verifyPhone}
+                            disabled={verifyPending}
+                            onChange={(e) => {
+                              setVerifyPhone(e.target.value);
+                              setVerifyError("");
+                            }}
+                            placeholder="උදා: 077 123 4567"
+                            aria-label="WhatsApp number used for this order"
+                          />
+                          <button
+                            type="submit"
+                            className="cp-btn cp-btn--secondary"
+                            disabled={verifyPending}
+                          >
+                            {verifyPending ? "පරීක්ෂා කරමින්..." : "WhatsApp තහවුරු කරන්න"}
+                          </button>
+                        </form>
+                        {verifyError && (
+                          <div className="cp-alert cp-alert--error" role="alert">
+                            {verifyError}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {!lookedUpOrder.verified && canUploadLater && (
+                      <details className="cp-verify-details">
+                        <summary>PDF පත්‍රිකාව නැති වුණාද? නැවත Download කිරීමට මෙතැන click කරන්න</summary>
+                        <form className="cp-verify-phone-form" onSubmit={handleVerifyWhatsapp}>
+                          <input
+                            type="tel"
+                            required
+                            maxLength={32}
+                            value={verifyPhone}
+                            disabled={verifyPending}
+                            onChange={(e) => {
+                              setVerifyPhone(e.target.value);
+                              setVerifyError("");
+                            }}
+                            placeholder="Order එක දැමූ WhatsApp අංකය (උදා: 077 123 4567)"
+                            aria-label="WhatsApp number used for this order"
+                          />
+                          <button
+                            type="submit"
+                            className="cp-btn cp-btn--secondary"
+                            disabled={verifyPending}
+                          >
+                            {verifyPending ? "පරීක්ෂා කරමින්..." : "තහවුරු කරන්න"}
+                          </button>
+                        </form>
+                        {verifyError && (
+                          <div className="cp-alert cp-alert--error" role="alert">
+                            {verifyError}
+                          </div>
+                        )}
+                      </details>
+                    )}
+
+                    <div className="cp-lookup-actions">
+                      {lookedUpOrder.verified && lookedUpOrder.address && (
+                        <button
+                          type="button"
+                          className="cp-btn cp-btn--secondary"
+                          disabled={pdfDownloading}
+                          onClick={() => handlePdfDownload(lookedUpOrder)}
+                        >
+                          {pdfDownloading ? "PDF සකසමින්..." : "Download PDF Slip"}
+                        </button>
+                      )}
+                      <a
+                        className="cp-btn cp-btn--whatsapp"
+                        href={buildConcertWhatsAppUrl(lookedUpOrder)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        WhatsApp ({CONCERT_WHATSAPP.display})
+                      </a>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </section>

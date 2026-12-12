@@ -290,6 +290,10 @@
   padding: 14px;
 }
 
+.cpa-toolbar--no-class {
+  grid-template-columns: 1fr 220px;
+}
+
 .cpa-toolbar--bin {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -459,10 +463,14 @@
   width: min(430px, calc(100% - 32px));
   border: 1px solid var(--cpa-border);
   border-radius: 18px;
-  padding: 24px;
+  padding: 0;
   background: var(--cpa-bg);
   color: var(--cpa-ink);
   box-shadow: 0 24px 60px rgba(2, 6, 23, 0.4);
+}
+
+.cpa-delete-dialog > form {
+  padding: 24px;
 }
 
 .cpa-delete-dialog::backdrop {
@@ -647,7 +655,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cpa-toolbar {
+  .cpa-toolbar,
+  .cpa-toolbar--no-class {
     grid-template-columns: 1fr;
   }
 
